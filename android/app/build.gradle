@@ -2,7 +2,6 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
 }
-
 android {
     namespace 'com.huynhtrungaudio.churchacoustic'
     compileSdk 35
@@ -10,19 +9,16 @@ android {
         applicationId 'com.huynhtrungaudio.churchacoustic'
         minSdk 26
         targetSdk 35
-        versionCode 46
-        versionName '4.6'
+        versionCode 241
+        versionName '24.1'
     }
-    buildTypes {
-        release { minifyEnabled false }
-    }
+    buildTypes { release { minifyEnabled false } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = '17' }
 }
-
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.core:core-ktx:1.15.0'
