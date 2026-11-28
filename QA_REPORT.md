@@ -7,7 +7,10 @@
 - Bridge smoke test: PASS — architecture dimensions, roof rise, stage/audience dimensions transfer to Room Geometry 23.1 and Room Simulation Core 23.7.
 - Android manifest XML parse: PASS.
 - Android source ZIP integrity: PASS.
-- APK compilation/install/device testing: NOT RUN here; Android SDK and Gradle are not installed. GitHub Actions is configured to build the debug APK after push.
-- Browser visual/device QA and acoustic measurement validation: NOT RUN.
+- GitHub Actions run #8: SUCCESS. Debug APK assembled, output verified, SHA-256 checksum generated, artifact uploaded.
+- APK: 2,658,776 bytes.
+- APK SHA-256: `9e5c39fbfc9fb12b4ec016e1c4906781cb44290e4db92f4059379bdb79f13617`.
+- APK installation/device testing: NOT RUN. No physical Android device or emulator test was performed.
+- Browser visual QA and acoustic measurement validation: NOT RUN.
 
 Limitations: bridge creates a new room snapshot but does not automatically recalculate RT60, reflection or ray tracing. Roof rise remains metadata in the legacy rectangular room core. Architecture is schematic massing, not CAD/BIM/IFC.
