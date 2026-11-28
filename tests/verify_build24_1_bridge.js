@@ -1,0 +1,20 @@
+'use strict';
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
+const html=fs.readFileSync(path.join(__dirname,'..','web','index.html'),'utf8');
+const block=html.match(/<!-- BUILD 24\.1:[\s\S]*?<script>\s*\(\(\)=>\{'use strict';[\s\S]*?<\/script>/);
+assert(block,'Build 24.1 bridge script found');
+const script=block[0].match(/<script>([\s\S]*?)<\/script>/)[1];
+class El{constructor(id){this.id=id;this.value='';this.innerHTML='';this.textContent='';this.listeners={};this.clicks=0}addEventListener(k,f){this.listeners[k]=f}dispatchEvent(){}click(){this.clicks++;this.listeners.click?.()}}
+const ids=['b241-status','b241-metrics','b241-sync','b241-export','b241-validate','r231w','r231l','r231h','r231roof','r231rise','r231stageh','r231staged','r231aud','r231render','r231save','c237w','c237l','c237h','c237roof'];
+const els=Object.fromEntries(ids.map(id=>[id,new El(id)]));let snap=null;
+const model={schema:'acp.church-structure',version:'24.0',parameters:{width:24,naveLength:35,wallHeight:10,roofRise:3,apseLength:8},parts:Array(42).fill({})};
+const window={acpChurchStructure240:{getModel:()=>model},acpRoomGeometry231:{getConfig:()=>({room:{}})},acpRoomSimulationCore237:{build:()=>snap={schema:'acp.room-simulation-core',version:'23.7'},getSnapshot:()=>snap},acpRayTracing236:{getReport:()=>({})}};
+vm.runInNewContext(script,{window,document:{getElementById:id=>els[id]||null},Event:function(){},localStorage:{setItem(){}},URL:{createObjectURL:()=>'',revokeObjectURL(){}},Blob:function(){},setTimeout(){}});
+els['b241-sync'].listeners.click();
+assert.equal(els.r231w.value,'24');assert.equal(els.r231l.value,'43');assert.equal(els.r231h.value,'10');
+assert.equal(els.r231roof.value,'gable');assert.equal(els.r231rise.value,'3');assert.equal(els.r231staged.value,'8');assert.equal(els.r231aud.value,'34');
+assert.equal(els.c237w.value,'24');assert.equal(els.c237l.value,'43');assert.equal(els.c237h.value,'10');assert.equal(els.c237roof.value,'3');
+assert.equal(els.r231render.clicks,1);assert.equal(els.r231save.clicks,1);
+assert.ok(els['b241-status'].textContent.includes('Đồng bộ thành công'));
+assert.equal(window.acpArchitectureAcousticBridge241.validate().ok,true);
+console.log('PASS Build 24.1 architecture/acoustic bridge smoke test');
