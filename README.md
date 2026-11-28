@@ -1,21 +1,25 @@
-# Church Acoustic Pro
-
-Repository chính thức cho dự án Church Acoustic Pro.
+# Church Acoustic Pro — Build 24.1
 
 ## Thành phần
-- `web/index.html`: bản HTML Church Acoustic 3D Pro v4.6.
-- `android/`: dự án Android Studio dạng WebView, đóng gói cùng HTML trong `app/src/main/assets/index.html`.
-- `.github/workflows/android-apk.yml`: tự động build APK debug và lưu APK dưới dạng workflow artifact.
+- `web/index.html`: ứng dụng Web tích hợp Build 24.1.
+- `android/`: dự án Android Studio Kotlin + WebViewAssetLoader.
+- `.github/workflows/android-apk.yml`: tự động build APK debug và upload artifact.
+
+## Build 24.1
+- Bridge đồng bộ kích thước kiến trúc 3D 24.0 sang Room Geometry 23.1 và Room Simulation Core 23.7.
+- Đồng bộ rộng, dài tổng, cao tường, độ nâng mái, bục và vùng khán giả.
+- Xuất snapshot JSON phiên bản 24.1 và kiểm tra trạng thái tích hợp.
+- Android WebView dùng HTTPS asset origin, quyền microphone theo yêu cầu audio capture và file picker cho nhập JSON.
 
 ## Chạy Web
-Mở `web/index.html` bằng trình duyệt hiện đại. Một số thư viện giao diện/3D được tải từ CDN nên cần kết nối Internet.
+Mở `web/index.html` bằng trình duyệt hiện đại. Thư viện giao diện/3D hiện vẫn tải từ CDN nên cần Internet.
 
 ## Android Studio
-Mở thư mục `android/` bằng Android Studio (JDK 17, Android SDK Platform 35). Dự án dùng Android Gradle Plugin 8.7.3 và Gradle 8.9.
-Có thể build bằng lệnh `gradle -p android assembleDebug`.
+Yêu cầu JDK 17, Android SDK Platform 35, Android Gradle Plugin 8.7.3, Kotlin 2.0.21 và Gradle 8.9.
+Build local: `gradle -p android --no-daemon assembleDebug`.
 
-## Tự động build APK
-Mỗi lần push lên nhánh `main`, GitHub Actions sẽ build `android/app/build/outputs/apk/debug/app-debug.apk` và upload artifact tên `Church-Acoustic-Pro-debug-apk`. Có thể chạy thủ công trong tab Actions.
+## APK thử nghiệm
+Push lên nhánh `main` sẽ kích hoạt GitHub Actions. Mở tab Actions và tải artifact `Church-Acoustic-Pro-Build24.1-Experimental-APK`. Đây là APK debug, chưa ký release và chưa được xác nhận tương thích trên mọi thiết bị.
 
-## Ghi chú kỹ thuật
-APK hiện là bản debug để kiểm thử/cài đặt nội bộ; chưa phải bản release đã ký để phát hành. Mô hình SPL/RT60 và các mô phỏng là công cụ ước lượng theo giả định được mô tả trong ứng dụng, không thay thế phép đo hiện trường hoặc xác nhận kỹ thuật âm học.
+## Giới hạn kỹ thuật
+Bridge cập nhật hình học và tạo Room Core snapshot; không tự chạy lại RT60, reflection hoặc ray tracing. Room Core hiện lưu độ nâng mái dạng metadata trên baseline hình hộp. Cần chạy lại từng bộ giải và xác minh bằng phép đo hiện trường.
