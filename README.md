@@ -1,25 +1,34 @@
-# Church Acoustic Pro — Build 24.1
+# Church Acoustic Pro — Build 24.2
 
 ## Thành phần
-- `web/index.html`: ứng dụng Web tích hợp Build 24.1.
-- `android/`: dự án Android Studio Kotlin + WebViewAssetLoader.
-- `.github/workflows/android-apk.yml`: tự động build APK debug và upload artifact.
+- `web/index.html`: ứng dụng Web tích hợp, giữ giao diện tổng thể và các module tích lũy.
+- `android/`: dự án Android Studio Kotlin + WebViewAssetLoader; WebView asset đã đồng bộ Build 24.2.
+- `.github/workflows/android-apk.yml`: CI chạy kiểm thử hình học và tự động build APK debug.
 
-## Build 24.1
-- Bridge đồng bộ kích thước kiến trúc 3D 24.0 sang Room Geometry 23.1 và Room Simulation Core 23.7.
-- Đồng bộ rộng, dài tổng, cao tường, độ nâng mái, bục và vùng khán giả.
-- Xuất snapshot JSON phiên bản 24.1 và kiểm tra trạng thái tích hợp.
-- Android WebView dùng HTTPS asset origin, quyền microphone theo yêu cầu audio capture và file picker cho nhập JSON.
+## Build 24.2 — Advanced Surface Acoustics
+- Tạo surface patches từ mô hình nhà thờ 3D Build 24.0: tường bao, cung thánh, hai mặt mái nghiêng, hồi mái, sàn, sân khấu và cột.
+- Mỗi patch có diện tích, tâm, pháp tuyến, nhóm, cấu kiện nguồn và vật liệu.
+- Thư viện vật liệu tham khảo gồm vữa, bê tông, gỗ, thảm, tấm tiêu âm, kính và ghế + người nghe; hệ số hấp thụ octave 125–4000 Hz.
+- Gán vật liệu theo nhóm, kiểm tra patch, xem tổng diện tích/hấp thụ tương đương và xuất Surface JSON.
+- API: `window.acpAcousticSurfaceModel242` với `build()`, `validate()`, `getSurfaces()`, `getData()`.
 
 ## Chạy Web
-Mở `web/index.html` bằng trình duyệt hiện đại. Thư viện giao diện/3D hiện vẫn tải từ CDN nên cần Internet.
+Mở `web/index.html` bằng trình duyệt hiện đại. Các thư viện giao diện/3D vẫn tải từ CDN nên cần Internet.
 
 ## Android Studio
 Yêu cầu JDK 17, Android SDK Platform 35, Android Gradle Plugin 8.7.3, Kotlin 2.0.21 và Gradle 8.9.
 Build local: `gradle -p android --no-daemon assembleDebug`.
 
 ## APK thử nghiệm
-Push lên nhánh `main` sẽ kích hoạt GitHub Actions. Mở tab Actions và tải artifact `Church-Acoustic-Pro-Build24.1-Experimental-APK`. Đây là APK debug, chưa ký release và chưa được xác nhận tương thích trên mọi thiết bị.
+Push lên nhánh `main` kích hoạt GitHub Actions. Tải artifact `Church-Acoustic-Pro-Build24.2-Experimental-APK` trong tab Actions. Đây là APK debug, chưa phải bản release ký chính thức.
 
-## Giới hạn kỹ thuật
-Bridge cập nhật hình học và tạo Room Core snapshot; không tự chạy lại RT60, reflection hoặc ray tracing. Room Core hiện lưu độ nâng mái dạng metadata trên baseline hình hộp. Cần chạy lại từng bộ giải và xác minh bằng phép đo hiện trường.
+## Kiểm thử
+CI chạy:
+- `node tests/verify_build24_1_bridge.js`
+- `node tests/verify_build24_2_surfaces.js`
+
+## Giới hạn kỹ thuật quan trọng
+- Patch bề mặt là hình học tham số sơ bộ, chưa cắt boolean phần giao nhau giữa nave/transept/apse.
+- Tiết diện cột giả định 0.45 × 0.45 m; marker cửa/cửa sổ không trừ khỏi diện tích tường.
+- Hệ số hấp thụ là giá trị tham khảo, cần thay bằng dữ liệu hãng/đo đạc.
+- RT60 Sabine hiển thị chỉ là chỉ báo sơ bộ. Build 24.2 chưa tự động cập nhật bộ giải RT60/ray tracing cũ và không tuyên bố ray tracing 3D đã được xác thực.
