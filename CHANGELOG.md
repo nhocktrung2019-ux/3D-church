@@ -19,3 +19,10 @@
 - Improved Android WebView microphone permission handling and file chooser support.
 - Added GitHub Actions experimental debug APK build and SHA-256 checksum.
 - Preserved cumulative acoustic modules and legacy project formats.
+
+
+## Build 24.3 — Microphone diagnostics
+- Added live input RMS meter (dBFS) beside the RTA input controls to distinguish a granted microphone from a signal actually arriving.
+- Added microphone-track interruption handling and explicit reset of the input meter when RTA stops.
+- Kept capture audio-only, disabled echo cancellation/noise suppression/automatic gain control for measurement, and avoided routing microphone audio to speakers.
+- Added automated microphone integration checks to CI; hardware microphone and calibrated SPL validation still require a physical-device test.
