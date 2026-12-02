@@ -2058,6 +2058,16 @@ window.addEventListener('load',()=>refreshAlignControls31());
     </div>
   </div>
 
+  <div class="rounded-xl border border-slate-700/80 bg-slate-950 p-2">
+    <div class="mb-1 flex items-center justify-between gap-2">
+      <b class="text-slate-200">Mức tín hiệu micrô đầu vào</b>
+      <span id="rta-input-level" class="font-mono text-emerald-300">— dBFS</span>
+    </div>
+    <div class="h-2 overflow-hidden rounded-full bg-slate-800" role="meter" aria-label="Mức tín hiệu micrô" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="rta-input-meter" class="h-full w-0 rounded-full bg-emerald-400 transition-[width] duration-75"></div>
+    </div>
+    <div id="rta-input-state" class="mt-1 text-[10px] text-slate-400" aria-live="polite">Chưa có tín hiệu · dBFS chưa hiệu chuẩn</div>
+  </div>
   <div class="grid grid-cols-2 gap-2">
     <label class="text-slate-300">Thiết bị đầu vào
       <select id="rta-device" class="w-full mt-1 rounded-lg border border-slate-700 bg-slate-950 p-2 text-slate-100">
@@ -2125,8 +2135,18 @@ window.addEventListener('load',()=>refreshAlignControls31());
 // v3.2 RTA engine — Web Audio API, 1/3-octave analysis and responsive workbench
 // ============================================================================
 const RTA32_CENTERS = [20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
-let rta32 = {ctx:null,stream:null,source:null,analyser:null,buffer:null,raf:0,live:false,lastPaint:0,bands:[],peaks:[],peakHold:[],waterfallCtx:null,startedAt:0};
+let rta32 = {ctx:null,stream:null,source:null,analyser:null,buffer:null,timeBuffer:null,raf:0,live:false,lastPaint:0,bands:[],peaks:[],peakHold:[],waterfallCtx:null,startedAt:0};
 function rtaStatus32(message,active=false){const el=document.getElementById('rta-status');if(el){el.textContent=message;el.className='rounded-full px-2 py-1 '+(active?'bg-emerald-900 text-emerald-200':'bg-slate-800 text-slate-300')}}
+function updateMicInputMeter32(){
+ const a=rta32.analyser,buf=rta32.timeBuffer;if(!a||!buf)return;
+ a.getFloatTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
+ const rms=Math.sqrt(sum/buf.length),dbfs=rms>0?20*Math.log10(rms):-120;
+ const shown=Math.max(-120,Math.min(0,dbfs)),pct=Math.max(0,Math.min(100,(shown+60)/60*100));
+ const level=document.getElementById('rta-input-level'),bar=document.getElementById('rta-input-meter'),state=document.getElementById('rta-input-state');
+ if(level)level.textContent=shown.toFixed(1)+' dBFS';
+ if(bar)bar.style.width=pct.toFixed(1)+'%';
+ if(state)state.textContent=dbfs>-60?'Đang nhận tín hiệu · mức số tương đối, chưa phải dB SPL':'Đang chờ tín hiệu rõ hơn · kiểm tra micro và âm lượng đầu vào';
+}
 function updateRTASmoothing32(value){const n=Math.max(0,Math.min(90,Number(value)||0));const label=document.getElementById('rta-smooth-val');if(label)label.textContent=n+'%';if(rta32.analyser)rta32.analyser.smoothingTimeConstant=n/100}
 async function refreshRTADevices32(){const select=document.getElementById('rta-device');if(!select||!navigator.mediaDevices?.enumerateDevices)return;try{const old=select.value;const devices=await navigator.mediaDevices.enumerateDevices();const inputs=devices.filter(d=>d.kind==='audioinput');select.innerHTML='<option value="">Micro mặc định</option>'+inputs.map((d,i)=>`<option value="${d.deviceId}">${(d.label||'Micro '+(i+1)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</option>`).join('');if(old&&inputs.some(d=>d.deviceId===old))select.value=old}catch(e){console.warn('Không thể liệt kê micro',e)}}
 async function startRTA32(){
@@ -2141,12 +2161,13 @@ async function startRTA32(){
   rta32.ctx=new AC();if(rta32.ctx.state==='suspended')await rta32.ctx.resume();
   rta32.analyser=rta32.ctx.createAnalyser();rta32.analyser.fftSize=Number(document.getElementById('rta-fft')?.value)||32768;rta32.analyser.minDecibels=-110;rta32.analyser.maxDecibels=-10;rta32.analyser.smoothingTimeConstant=(Number(document.getElementById('rta-smooth')?.value)||35)/100;
   rta32.source=rta32.ctx.createMediaStreamSource(rta32.stream);rta32.source.connect(rta32.analyser); // Không nối destination để tránh phát tiếng/feedback qua loa.
-  rta32.buffer=new Float32Array(rta32.analyser.frequencyBinCount);rta32.peakHold=RTA32_CENTERS.map(()=>-120);rta32.live=true;rta32.startedAt=Date.now();
+  rta32.buffer=new Float32Array(rta32.analyser.frequencyBinCount);rta32.timeBuffer=new Float32Array(2048);rta32.peakHold=RTA32_CENTERS.map(()=>-120);rta32.live=true;rta32.startedAt=Date.now();
+  const micTrack=rta32.stream.getAudioTracks()[0];if(micTrack)micTrack.addEventListener('ended',()=>{if(rta32.live){stopRTA32();rtaStatus32('Micro bị ngắt');showToast('Kết nối micro đã bị ngắt')}});
   if(stop)stop.disabled=false;if(start)start.disabled=true;const deviceSel=document.getElementById('rta-device'),fftSel=document.getElementById('rta-fft');if(deviceSel)deviceSel.disabled=true;if(fftSel)fftSel.disabled=true;rtaStatus32('Đang đo · '+Math.round(rta32.ctx.sampleRate/1000)+' kHz',true);
   await refreshRTADevices32();rtaLoop32();showToast('RTA đã kết nối micro');
  }catch(err){console.error(err);stopRTA32();const msg=err?.name==='NotAllowedError'?'Bạn chưa cấp quyền micro.':err?.name==='NotFoundError'?'Không tìm thấy micro đầu vào.':err?.name==='NotReadableError'?'Micro đang được ứng dụng khác sử dụng.':(err?.message||'Không thể khởi động RTA.');rtaStatus32('Lỗi micro');showToast(msg)}
 }
-function stopRTA32(){rta32.live=false;if(rta32.raf)cancelAnimationFrame(rta32.raf);rta32.raf=0;try{rta32.source?.disconnect()}catch(e){}try{rta32.stream?.getTracks().forEach(t=>t.stop())}catch(e){}try{rta32.ctx?.close()}catch(e){}rta32.source=null;rta32.stream=null;rta32.analyser=null;rta32.ctx=null;rta32.buffer=null;const a=document.getElementById('rta-start'),b=document.getElementById('rta-stop');if(a)a.disabled=false;if(b)b.disabled=true;const deviceSel=document.getElementById('rta-device'),fftSel=document.getElementById('rta-fft');if(deviceSel)deviceSel.disabled=false;if(fftSel)fftSel.disabled=false;rtaStatus32('Đã dừng');}
+function stopRTA32(){rta32.live=false;if(rta32.raf)cancelAnimationFrame(rta32.raf);rta32.raf=0;try{rta32.source?.disconnect()}catch(e){}try{rta32.stream?.getTracks().forEach(t=>t.stop())}catch(e){}try{rta32.ctx?.close()}catch(e){}rta32.source=null;rta32.stream=null;rta32.analyser=null;rta32.ctx=null;rta32.buffer=null;rta32.timeBuffer=null;const meter=document.getElementById('rta-input-meter'),level=document.getElementById('rta-input-level'),state=document.getElementById('rta-input-state');if(meter)meter.style.width='0%';if(level)level.textContent='— dBFS';if(state)state.textContent='Đã dừng · dBFS chưa hiệu chuẩn';const a=document.getElementById('rta-start'),b=document.getElementById('rta-stop');if(a)a.disabled=false;if(b)b.disabled=true;const deviceSel=document.getElementById('rta-device'),fftSel=document.getElementById('rta-fft');if(deviceSel)deviceSel.disabled=false;if(fftSel)fftSel.disabled=false;rtaStatus32('Đã dừng');}
 function resetRTAPeaks32(){rta32.peakHold=RTA32_CENTERS.map(()=>-120);if(rta32.bands.length)drawRTA32();showToast('Đã xóa Peak Hold')}
 function analyzeBands32(){const a=rta32.analyser;if(!a||!rta32.buffer)return; a.getFloatFrequencyData(rta32.buffer);const binHz=rta32.ctx.sampleRate/a.fftSize,offset=Number(document.getElementById('rta-offset')?.value)||0;const vals=RTA32_CENTERS.map((fc,i)=>{const lo=fc/Math.pow(2,1/6),hi=fc*Math.pow(2,1/6);let from=Math.max(0,Math.ceil(lo/binHz)),to=Math.min(rta32.buffer.length-1,Math.floor(hi/binHz));let energy=0,count=0;for(let k=from;k<=to;k++){const db=rta32.buffer[k];if(Number.isFinite(db)&&db>-119){energy+=Math.pow(10,db/10);count++}}if(!count){const k=Math.max(0,Math.min(rta32.buffer.length-1,Math.round(fc/binHz)));const db=rta32.buffer[k];energy=Math.pow(10,(Number.isFinite(db)?db:-120)/10);count=1}const raw=10*Math.log10(Math.max(1e-12,energy/count));return {f:fc,dbfs:raw,db:raw+offset}});rta32.bands=vals;
  const avg=vals.reduce((a,v)=>a+v.dbfs,0)/vals.length;const display=avg+offset;const level=document.getElementById('rta-level');if(level)level.textContent='TB 31 dải: '+display.toFixed(1)+' dB*';
@@ -2159,7 +2180,7 @@ function drawRTA32(){const canvas=document.getElementById('rta-spectrum');if(!ca
  c.fillStyle='#94a3b8';c.font='8px Inter, sans-serif';[[0,'20'],[8,'125'],[14,'500'],[20,'2k'],[26,'8k'],[30,'20k']].forEach(([i,t])=>{const x=left+(i+.3)*bw;c.fillText(t,x-5,h-7)});
  const p=document.getElementById('rta-peaks');if(p){p.innerHTML=rta32.peaks.length?rta32.peaks.map(q=>`<div class="flex items-center justify-between rounded bg-slate-800 px-2 py-1"><b class="text-amber-200">${q.f>=1000?(q.f/1000).toFixed(2)+' kHz':Math.round(q.f)+' Hz'}</b><span>${q.db.toFixed(1)} dB · +${q.prom.toFixed(1)} dB</span></div>`).join(''):'<span class="text-slate-500">Chưa phát hiện đỉnh hẹp nổi bật.</span>'}}
 function drawWaterfall32(){const canvas=document.getElementById('rta-waterfall');if(!canvas||!rta32.bands.length)return;const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(280,canvas.clientWidth||300),h=canvas.clientHeight||76;if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const c=canvas.getContext('2d');c.fillStyle='#020617';c.fillRect(0,0,w*dpr,h*dpr)}const c=canvas.getContext('2d');c.save();c.setTransform(dpr,0,0,dpr,0,0);c.drawImage(canvas,dpr,0,canvas.width-dpr,canvas.height,0,0,w-1,h);const n=rta32.bands.length;for(let i=0;i<n;i++){const v=rta32.bands[n-1-i].db,offset=Number(document.getElementById('rta-offset')?.value)||0,norm=Math.max(0,Math.min(1,(v-(-100+offset))/(100)));c.fillStyle=`hsl(${205+norm*80} 82% ${18+norm*42}%)`;c.fillRect(w-1,i*h/n,1,Math.ceil(h/n)+1)}c.restore()}
-function rtaLoop32(){if(!rta32.live)return;const now=performance.now();if(now-rta32.lastPaint>55){analyzeBands32();drawRTA32();drawWaterfall32()}rta32.raf=requestAnimationFrame(rtaLoop32)}
+function rtaLoop32(){if(!rta32.live)return;updateMicInputMeter32();const now=performance.now();if(now-rta32.lastPaint>55){analyzeBands32();drawRTA32();drawWaterfall32()}rta32.raf=requestAnimationFrame(rtaLoop32)}
 function exportRTACSV32(){if(!rta32.bands.length){showToast('Hãy bắt đầu RTA để có dữ liệu');return}const offset=Number(document.getElementById('rta-offset')?.value)||0,rows=[['Church Acoustic 3D Pro v3.2 — RTA 1/3 Octave'],['Captured at',new Date().toISOString()],['Sample rate',rta32.ctx?.sampleRate||'stopped'],['Calibration offset dB',offset],['Frequency Hz','dBFS','Displayed dB','Peak Hold dB'],...rta32.bands.map((b,i)=>[b.f,b.dbfs,b.db,rta32.peakHold[i]])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Church-Acoustic-RTA-31-Band.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Đã xuất CSV RTA')}
 function toggleRTA32(show){const p=document.getElementById('rta-panel');if(!p)return;if(show===undefined)show=p.classList.contains('hidden');p.classList.toggle('hidden',!show)}
 function openWorkbench32(which){const lab=document.getElementById('v3-lab'),align=document.getElementById('align-v31'),rta=document.getElementById('rta-panel');[lab,align,rta].forEach(el=>el?.classList.add('hidden'));if(which==='lab'){lab?.classList.remove('hidden')}else if(which==='align'){align?.classList.remove('hidden');refreshAlignControls31()}else if(which==='rta'){rta?.classList.remove('hidden');drawRTA32()}}
