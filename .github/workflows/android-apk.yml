@@ -34,6 +34,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Run geometry integration tests
+        run: |
+          node tests/verify_build24_1_bridge.js
+          node tests/verify_build24_2_surfaces.js
       - name: Build debug APK
         run: gradle -p android --no-daemon assembleDebug
       - name: Verify APK and calculate checksum
