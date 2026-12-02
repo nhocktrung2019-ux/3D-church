@@ -7,7 +7,7 @@
 - Added geometry validation and versioned surface JSON export.
 - Regression test `tests/verify_build24_2_surfaces.js` covers patch count, positive areas, roof slope area, omission of opening markers, validation and material assignment.
 - CI workflow now runs Build 24.1 and 24.2 tests before assembling the debug APK.
-- APK build and CI test status: pending the Build 24.2 workflow run.
+- Build 24.2 Android CI completed successfully on 2026-12-02; debug APK artifact uploaded (2,602,320 bytes).
 
 ## Known limitations
 - Nave/transept/apse overlaps are not boolean-clipped; total patch area may double-count intersections.
@@ -16,3 +16,9 @@
 - Material absorption coefficients are indicative presets, not certified product data.
 - Sabine estimates use reference box volume and uncorrected patch absorption; they are diagnostic only.
 - No claim of validated 3D ray tracing, measured acoustic performance, physical Android device installation, or field calibration.
+
+
+## Build 24.3 microphone QA
+- Added a 2048-sample RMS input meter using AnalyserNode.getFloatTimeDomainData; display is explicitly dBFS and is not represented as calibrated dB SPL.
+- Added track-ended handling, stop/reset behavior, and CI assertions for audio-only capture, Android RECORD_AUDIO declaration, track release, and no speaker loopback.
+- Automated source-level checks do not prove microphone hardware operation, WebView permission prompt behavior on a physical Android device, or acoustic calibration. Those remain field tests.
