@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Church Acoustic Pro Build 24.1 — Architecture / Acoustic Bridge</title>
+    <title>Church Acoustic Pro Build 24.2 — Architecture / Acoustic Bridge</title>
     <!-- Tải Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tải Three.js & OrbitControls -->
@@ -61,7 +61,7 @@
             </svg>
         </div>
         <div>
-            <h1 class="text-sm md:text-base font-bold text-white leading-tight">Church Acoustic Pro Build 24.1</h1>
+            <h1 class="text-sm md:text-base font-bold text-white leading-tight">Church Acoustic Pro Build 24.2</h1>
             <p class="text-[11px] text-slate-400 hidden sm:block">Không gian mô phỏng & Bảng điều khiển tách biệt</p>
         </div>
     </div>
@@ -3703,6 +3703,115 @@ try{make()}catch(e){$('status').textContent=e.message}
 (()=>{const nav=document.getElementById('acp-module-nav'),content=document.getElementById('acp-module-content'),el=document.getElementById('b241');if(el&&content&&nav&&!document.querySelector('[data-target="b241"]')){content.appendChild(el);const b=document.createElement('button');b.type='button';b.textContent='24.1 · Architecture / Acoustic Bridge';b.dataset.target='b241';b.onclick=()=>{nav.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');el.style.display='block';el.scrollIntoView({behavior:'smooth',block:'start'});};nav.appendChild(b);const head=document.querySelector('#acp-module-drawer .acp-drawer-head b');if(head)head.parentElement.querySelector('div').textContent='Build 21.5 → 24.1 · Architecture / Acoustic Bridge';}})();
 </script>
 <!-- /BUILD 24.1 -->
+
+
+<!-- BUILD 24.2: ADVANCED SURFACE ACOUSTICS -->
+<section id="b242" style="display:none;background:#0b1220;color:#e5e7eb;border:1px solid #0e7490;border-radius:14px;padding:16px;margin:14px">
+ <h2 style="font-size:20px;font-weight:700;color:#67e8f9">Build 24.2 · Advanced Surface Acoustics</h2>
+ <p style="font-size:12px;color:#cbd5e1;line-height:1.6">Phân đoạn bề mặt từ mô hình kiến trúc 24.0 thành các patch âm học có diện tích, tâm, pháp tuyến, nhóm cấu kiện và vật liệu. Hỗ trợ mái hai dốc, tường bao, cung thánh, sàn sân khấu và cột. Đây là mô hình bề mặt sơ bộ; không thay thế CAD/BIM hoặc phép đo hiện trường.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+  <button id="b242-build" type="button" style="background:#0e7490;color:white;border-radius:8px;padding:9px 12px;font-weight:700">Tạo bề mặt âm học</button>
+  <button id="b242-export" type="button" style="background:#334155;color:white;border-radius:8px;padding:9px 12px">Xuất Surface JSON</button>
+  <button id="b242-check" type="button" style="background:#334155;color:white;border-radius:8px;padding:9px 12px">Kiểm tra hình học</button>
+ </div>
+ <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#111827;border:1px solid #334155;border-radius:9px;padding:10px;margin-bottom:10px">
+  <label for="b242-material" style="font-size:12px;color:#cbd5e1">Vật liệu áp dụng cho nhóm đã chọn</label>
+  <select id="b242-group" style="background:#0f172a;border:1px solid #475569;border-radius:6px;padding:7px;color:#e2e8f0"><option value="walls">Tường / cung thánh</option><option value="roof">Mái</option><option value="floor">Sàn</option><option value="stage">Sân khấu</option><option value="columns">Cột</option></select>
+  <select id="b242-material" style="background:#0f172a;border:1px solid #475569;border-radius:6px;padding:7px;color:#e2e8f0"><option value="plaster">Vữa / sơn cứng</option><option value="concrete">Bê tông</option><option value="wood">Gỗ</option><option value="carpet">Thảm</option><option value="acoustic">Tấm tiêu âm</option><option value="glass">Kính</option><option value="audience">Ghế + người nghe</option></select>
+  <button id="b242-apply" type="button" style="background:#1d4ed8;color:white;border-radius:7px;padding:7px 10px">Áp dụng vật liệu</button>
+ </div>
+ <div id="b242-status" role="status" aria-live="polite" style="font-size:12px;color:#67e8f9;background:#082f49;border:1px solid #155e75;border-radius:8px;padding:10px">Sẵn sàng. Hãy dựng mô hình ở module 24.0.</div>
+ <div id="b242-metrics" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:10px"></div>
+ <div id="b242-table-wrap" style="overflow:auto;margin-top:12px"></div>
+ <p style="font-size:11px;color:#94a3b8;line-height:1.6;margin-top:12px">Hệ số hấp thụ là giá trị thư viện tham khảo theo octave 125–4000 Hz, không phải dữ liệu chứng nhận của vật liệu thực tế. Ước lượng Sabine chỉ xuất hiện khi có đủ bề mặt và được gắn nhãn sơ bộ. Không tự ghi đè RT60, ray tracing, DSP hoặc kết quả đo cũ. Giao vùng cánh ngang, cung thánh và các khối kiến trúc có thể chồng lấn; cần hiệu chỉnh mô hình phòng trước khi dùng cho thiết kế cuối.</p>
+</section>
+<script>
+(()=>{'use strict';
+ const $=id=>document.getElementById(id),status=$('b242-status'),metrics=$('b242-metrics'),table=$('b242-table-wrap');
+ const bands=[125,250,500,1000,2000,4000];
+ const materials={
+  plaster:{label:'Vữa / sơn cứng',a:[.08,.06,.05,.04,.05,.07]},
+  concrete:{label:'Bê tông',a:[.01,.01,.02,.02,.03,.04]},
+  wood:{label:'Gỗ',a:[.15,.11,.10,.07,.06,.07]},
+  carpet:{label:'Thảm',a:[.02,.06,.14,.37,.60,.65]},
+  acoustic:{label:'Tấm tiêu âm',a:[.20,.55,.85,.90,.90,.85]},
+  glass:{label:'Kính',a:[.18,.06,.04,.03,.02,.02]},
+  audience:{label:'Ghế + người nghe',a:[.25,.35,.45,.55,.60,.60]}
+ };
+ let surfaces=[],modelRef=null,overrides={};
+ const v3=(a,b)=>[0,1,2].map(i=>(Number(a[i])+Number(b[i]))/2);
+ const areaRect=(dx,dy)=>Math.abs(dx*dy);
+ function patch(id,name,group,kind,area,center,normal,mat,source){if(!(area>0)||!Number.isFinite(area))return;surfaces.push({id,name,group,kind,areaM2:+area.toFixed(4),centerM:v3(center,center),normal,material:overrides[group]||mat,sourcePart:source})}
+ function rect(id,name,group,area,c,n,mat,src){patch(id,name,group,'planar',area,c,n,mat,src)}
+ function boxWalls(p,index){
+  const a=p.a,b=p.b,dx=Math.abs(b[0]-a[0]),dy=Math.abs(b[1]-a[1]),dz=Math.abs(b[2]-a[2]),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,cz=(a[2]+b[2])/2;
+  const faces=[
+   ['north',dx*dz,[cx,a[1],cz],[0,-1,0]],['south',dx*dz,[cx,b[1],cz],[0,1,0]],
+   ['west',dy*dz,[a[0],cy,cz],[-1,0,0]],['east',dy*dz,[b[0],cy,cz],[1,0,0]]
+  ];
+  faces.forEach(([side,A,c,n])=>rect('p'+index+'-'+side,p.name+' · '+side,'walls',A,c,n,'plaster',p.name));
+ }
+ function gableRoof(p,index){
+  const a=p.a,b=p.b,w=Math.abs(b[0]-a[0]),len=Math.abs(b[1]-a[1]),rise=Math.max(0,b[2]-a[2]),half=Math.hypot(w/2,rise),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;
+  rect('p'+index+'-roofL',p.name+' · mái trái','roof',half*len,[ (a[0]+cx)/2,cy,a[2]+rise/2],[rise/half,0,-(w/2)/half],'wood',p.name);
+  rect('p'+index+'-roofR',p.name+' · mái phải','roof',half*len,[(cx+b[0])/2,cy,a[2]+rise/2],[-rise/half,0,-(w/2)/half],'wood',p.name);
+  rect('p'+index+'-gableA',p.name+' · hồi trước','walls',w*rise/2,[cx,a[1],a[2]+rise/3],[0,-1,0],'plaster',p.name);
+  rect('p'+index+'-gableB',p.name+' · hồi sau','walls',w*rise/2,[cx,b[1],a[2]+rise/3],[0,1,0],'plaster',p.name);
+ }
+ function build(){
+  const api=window.acpChurchStructure240,model=api?.getModel?.();
+  if(!model||model.schema!=='acp.church-structure'||!Array.isArray(model.parts))throw Error('Không tìm thấy mô hình 3D hợp lệ. Hãy dựng lại tại module 24.0.');
+  if(!model.parameters)throw Error('Mô hình thiếu thông số kích thước.');
+  modelRef=model;surfaces=[];
+  model.parts.forEach((p,i)=>{
+   if(!Array.isArray(p.a)||!Array.isArray(p.b))return;
+   if(p.type==='box')boxWalls(p,i);
+   else if(p.type==='gable')gableRoof(p,i);
+   else if(p.type==='apse')boxWalls(p,i);
+   else if(p.type==='column'){
+    const h=Math.abs(p.b[2]-p.a[2]),side=.45;
+    rect('p'+i+'-column',p.name,'columns',4*side*h,[p.a[0],p.a[1],h/2],[0,0,1],'concrete',p.name);
+   }else if(p.type==='slab'){
+    const dx=Math.abs(p.b[0]-p.a[0]),dy=Math.abs(p.b[1]-p.a[1]);
+    const group=/sân khấu|cung thánh/i.test(p.name)?'stage':'floor';
+    rect('p'+i+'-top',p.name+' · mặt trên',group,dx*dy,[(p.a[0]+p.b[0])/2,(p.a[1]+p.b[1])/2,p.b[2]],[0,0,1],group==='stage'?'wood':'concrete',p.name);
+   }
+  });
+  if(!surfaces.length)throw Error('Không tạo được bề mặt. Kiểm tra cấu kiện kiến trúc.');
+  const v=Number(model.parameters.width)* (Number(model.parameters.naveLength)+Number(model.parameters.apseLength))*Number(model.parameters.wallHeight);
+  render(v);
+  status.textContent='Đã tạo '+surfaces.length+' patch bề mặt. Mái nghiêng được tính theo chiều dài thực của mặt dốc; các marker cửa/cửa sổ không bị tính như bề mặt đặc.';
+  return getData(v);
+ }
+ function getData(volume){
+  const total=surfaces.reduce((s,x)=>s+x.areaM2,0),abs=bands.map((hz,i)=>surfaces.reduce((s,x)=>s+x.areaM2*materials[x.material].a[i],0));
+  return{schema:'acp.acoustic-surface-model',version:'24.2',units:'m',sourceModel:'acp.church-structure/24.0',generatedAt:new Date().toISOString(),roomVolumeM3:volume,surfaces:surfaces.map(x=>({...x,absorption:materials[x.material].a.slice()})),summary:{surfaceCount:surfaces.length,totalPatchAreaM2:+total.toFixed(3),equivalentAbsorptionM2:abs.map(x=>+x.toFixed(3)),octaveBandsHz:bands},limitations:['Parametric surface patches, not watertight CAD/BIM geometry.','Transept, nave and apse intersections may overlap; areas are not boolean-clipped.','Column side area uses an assumed 0.45 m square section because the source model has no column diameter.','Openings are markers and are not subtracted from wall areas.','Absorption coefficients are indicative library defaults; replace with measured/manufacturer data.']};
+ }
+ function render(volume){
+  const d=getData(volume),sum=d.summary,total=sum.totalPatchAreaM2;
+  const sabine=sum.equivalentAbsorptionM2.map(A=>A>0?.161*volume/A:null);
+  metrics.innerHTML=[['Patch bề mặt',String(surfaces.length)],['Tổng diện tích patch',total.toFixed(1)+' m²'],['Thể tích hộp tham chiếu',volume.toFixed(0)+' m³'],['Vật liệu đang dùng',String(new Set(surfaces.map(s=>s.material)).size)],['RT60 500 Hz*',sabine[2]===null?'—':sabine[2].toFixed(2)+' s'],['RT60 1 kHz*',sabine[3]===null?'—':sabine[3].toFixed(2)+' s']].map(([a,b])=>'<div style="background:#111827;border:1px solid #334155;border-radius:9px;padding:10px"><div style="font-size:11px;color:#94a3b8">'+a+'</div><b style="font-size:16px;color:#a5f3fc">'+b+'</b></div>').join('');
+  table.innerHTML='<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="color:#94a3b8;text-align:left"><th style="padding:7px">Bề mặt</th><th>Nhóm</th><th style="text-align:right">Diện tích</th><th>Vật liệu</th><th style="text-align:right">α 500 Hz</th></tr></thead><tbody>'+surfaces.map(s=>'<tr style="border-top:1px solid #334155"><td style="padding:7px">'+s.name+'</td><td>'+s.group+'</td><td style="text-align:right;font-family:monospace">'+s.areaM2.toFixed(2)+'</td><td>'+materials[s.material].label+'</td><td style="text-align:right;font-family:monospace">'+materials[s.material].a[2].toFixed(2)+'</td></tr>').join('')+'</tbody></table><div style="font-size:10px;color:#94a3b8;margin-top:7px">* RT60 Sabine sơ bộ; thể tích hình hộp và tổng patch chưa khử phần giao nhau, không dùng thay kết quả solver/đo thực tế.</div>';
+ }
+ function applyMaterial(){if(!surfaces.length)build();const group=$('b242-group').value,mat=$('b242-material').value;if(!materials[mat])throw Error('Vật liệu không hợp lệ.');overrides[group]=mat;surfaces.forEach(s=>{if(s.group===group)s.material=mat});const p=modelRef.parameters,v=Number(p.width)*(Number(p.naveLength)+Number(p.apseLength))*Number(p.wallHeight);render(v);status.textContent='Đã áp dụng '+materials[mat].label+' cho nhóm '+group+'.';}
+ function validate(){
+  const ids=new Set(surfaces.map(s=>s.id)),bad=surfaces.filter(s=>!Number.isFinite(s.areaM2)||s.areaM2<=0||!s.centerM.every(Number.isFinite)||!s.normal.every(Number.isFinite)||!materials[s.material]);
+  const normals=surfaces.filter(s=>Math.abs(Math.hypot(...s.normal)-1)>.02);
+  const result={ok:surfaces.length>0&&ids.size===surfaces.length&&!bad.length&&!normals.length,patches:surfaces.length,uniqueIds:ids.size,invalid:bad.length,invalidNormals:normals.length,checkedAt:new Date().toISOString()};
+  status.textContent=(result.ok?'Kiểm tra đạt. ':'Có lỗi hình học. ')+'Patch: '+result.patches+' · ID duy nhất: '+result.uniqueIds+' · Diện tích/pháp tuyến lỗi: '+(bad.length+normals.length)+'.';return result;
+ }
+ function exportJSON(){if(!surfaces.length)build();const p=modelRef.parameters,v=Number(p.width)*(Number(p.naveLength)+Number(p.apseLength))*Number(p.wallHeight),data=getData(v);const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Church-Acoustic-Pro-Surface-Model-Build24_2.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ $('b242-build').addEventListener('click',()=>{try{build()}catch(e){status.textContent='Không thể tạo bề mặt: '+e.message}});
+ $('b242-check').addEventListener('click',()=>{try{if(!surfaces.length)build();validate()}catch(e){status.textContent=e.message}});
+ $('b242-apply').addEventListener('click',()=>{try{applyMaterial()}catch(e){status.textContent=e.message}});
+ $('b242-export').addEventListener('click',()=>{try{exportJSON()}catch(e){status.textContent=e.message}});
+ window.acpAcousticSurfaceModel242={build,validate,getSurfaces:()=>surfaces.map(s=>({...s})),getData,materials,bands,version:'24.2'};
+})(); 
+</script>
+<script>
+(()=>{const nav=document.getElementById('acp-module-nav'),content=document.getElementById('acp-module-content'),el=document.getElementById('b242');if(el&&content&&nav&&!document.querySelector('[data-target="b242"]')){content.appendChild(el);const b=document.createElement('button');b.type='button';b.textContent='24.2 · Advanced Surface Acoustics';b.dataset.target='b242';b.onclick=()=>{nav.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');el.style.display='block';el.scrollIntoView({behavior:'smooth',block:'start'});};nav.appendChild(b);const head=document.querySelector('#acp-module-drawer .acp-drawer-head b');if(head)head.parentElement.querySelector('div').textContent='Build 21.5 → 24.2 · Advanced Surface Acoustics';}})();
+</script>
+<!-- /BUILD 24.2 -->
 
 </body>
 </html>
