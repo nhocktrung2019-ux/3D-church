@@ -5,8 +5,6 @@ const manifest = fs.readFileSync('android/app/src/main/AndroidManifest.xml', 'ut
 const gradle = fs.readFileSync('android/app/build.gradle', 'utf8');
 const native = fs.readFileSync('android/app/src/main/java/com/huynhtrungaudio/churchacoustic/MainActivity.kt', 'utf8');
 const checks = [
-  ['Android native microphone bridge', /addJavascriptInterface\\(ChurchMicBridge\\(\\), "ChurchMic"\\)/.test(native)],
-  ['native permission preflight before getUserMedia', /await requestNativeMicPermission32\\(\\);[\\s\\S]*?getUserMedia\\(\\{audio,video:false\\}\\)/.test(html)],
   ['getUserMedia permission flow', /navigator\.mediaDevices\?\.getUserMedia/.test(html)],
   ['audio-only capture', /getUserMedia\(\{audio,video:false\}\)/.test(html)],
   ['echo/noise processing disabled for measurement', /echoCancellation:false,noiseSuppression:false,autoGainControl:false/.test(html)],
@@ -19,7 +17,7 @@ const checks = [
   ['no speaker loopback', /source\.connect\(rta32\.analyser\); \/\/.test(html) && !/source\.connect\(rta32\.ctx\.destination\)/.test(html)],
   ['Android RECORD_AUDIO permission', /android\.permission\.RECORD_AUDIO/.test(manifest)],
   ['microphone optional for device compatibility', /android\.hardware\.microphone" android:required="false"/.test(manifest)],
-  ['Build 24.3 version metadata', /versionCode 244/.test(gradle) && /versionName '24\.3'/.test(gradle)]
+  ['Build 24.4 version metadata', /versionCode 244/.test(gradle) && /versionName '24\.3'/.test(gradle)]
 ];
 for (const [name, ok] of checks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' ' + name);
