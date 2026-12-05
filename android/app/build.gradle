@@ -9,8 +9,8 @@ android {
         applicationId 'com.huynhtrungaudio.churchacoustic'
         minSdk 26
         targetSdk 35
-        versionCode 243
-        versionName '24.3'
+        versionCode 244
+        versionName '24.4'
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions {
