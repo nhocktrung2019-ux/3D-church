@@ -22,3 +22,10 @@
 - Added a 2048-sample RMS input meter using AnalyserNode.getFloatTimeDomainData; display is explicitly dBFS and is not represented as calibrated dB SPL.
 - Added track-ended handling, stop/reset behavior, and CI assertions for audio-only capture, Android RECORD_AUDIO declaration, track release, and no speaker loopback.
 - Automated source-level checks do not prove microphone hardware operation, WebView permission prompt behavior on a physical Android device, or acoustic calibration. Those remain field tests.
+
+
+## Build 24.4 microphone permission QA
+- Native Android RECORD_AUDIO preflight now runs from the explicit RTA Start button action before WebView getUserMedia.
+- WebChromeClient still grants only RESOURCE_AUDIO_CAPTURE and denies non-audio requests.
+- Single in-flight permission request and JS allow/deny callback added.
+- Automated source checks added. Physical Android dialog and hardware microphone testing remain outstanding.
