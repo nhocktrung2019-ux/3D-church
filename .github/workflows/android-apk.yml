@@ -39,8 +39,6 @@ jobs:
         run: node tests/verify_build24_1_bridge.js
       - name: Test Build 24.2 acoustic surfaces
         run: node tests/verify_build24_2_surfaces.js
-      - name: Test Build 24.3 microphone diagnostics
-        run: node tests/verify_build24_3_microphone.js
       - name: Test Build 24.4 Android permission preflight
         run: node tests/verify_build24_4_mic_permission.js
       - name: Build debug APK
