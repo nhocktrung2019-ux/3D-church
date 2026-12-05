@@ -26,3 +26,11 @@
 - Added microphone-track interruption handling and explicit reset of the input meter when RTA stops.
 - Kept capture audio-only, disabled echo cancellation/noise suppression/automatic gain control for measurement, and avoided routing microphone audio to speakers.
 - Added automated microphone integration checks to CI; hardware microphone and calibrated SPL validation still require a physical-device test.
+
+
+## Build 24.4 — Android microphone permission preflight
+- Added a native Android permission bridge called directly from the RTA Start button before WebView requests the audio stream.
+- Android runtime permission result is returned to the page; getUserMedia starts only after permission is granted.
+- Kept WebChromeClient audio-only permission handling as a second authorization gate and denied non-audio capture requests.
+- Added single-flight protection against duplicate permission dialogs and source-level regression tests.
+- Physical-device prompt behavior still requires validation on the installed APK.
