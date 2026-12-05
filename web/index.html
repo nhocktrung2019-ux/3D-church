@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Church Acoustic Pro Build 24.2 — Architecture / Acoustic Bridge</title>
+    <title>Church Acoustic Pro Build 24.4 — Microphone Permission Fix</title>
     <!-- Tải Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tải Three.js & OrbitControls -->
@@ -61,7 +61,7 @@
             </svg>
         </div>
         <div>
-            <h1 class="text-sm md:text-base font-bold text-white leading-tight">Church Acoustic Pro Build 24.2</h1>
+            <h1 class="text-sm md:text-base font-bold text-white leading-tight">Church Acoustic Pro Build 24.4</h1>
             <p class="text-[11px] text-slate-400 hidden sm:block">Không gian mô phỏng & Bảng điều khiển tách biệt</p>
         </div>
     </div>
@@ -2149,6 +2149,17 @@ function updateMicInputMeter32(){
 }
 function updateRTASmoothing32(value){const n=Math.max(0,Math.min(90,Number(value)||0));const label=document.getElementById('rta-smooth-val');if(label)label.textContent=n+'%';if(rta32.analyser)rta32.analyser.smoothingTimeConstant=n/100}
 async function refreshRTADevices32(){const select=document.getElementById('rta-device');if(!select||!navigator.mediaDevices?.enumerateDevices)return;try{const old=select.value;const devices=await navigator.mediaDevices.enumerateDevices();const inputs=devices.filter(d=>d.kind==='audioinput');select.innerHTML='<option value="">Micro mặc định</option>'+inputs.map((d,i)=>`<option value="${d.deviceId}">${(d.label||'Micro '+(i+1)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</option>`).join('');if(old&&inputs.some(d=>d.deviceId===old))select.value=old}catch(e){console.warn('Không thể liệt kê micro',e)}}
+function requestNativeMicPermission32(){
+ return new Promise((resolve,reject)=>{
+  if(!window.ChurchMic?.requestPermission){resolve(true);return}
+  let settled=false;
+  window.onNativeMicPermissionResult=(granted)=>{
+   if(settled)return;settled=true;window.onNativeMicPermissionResult=null;
+   if(granted)resolve(true);else reject(new DOMException('Quyền micro chưa được cấp. Hãy kiểm tra quyền ứng dụng trong Cài đặt Android.','NotAllowedError'));
+  };
+  try{window.ChurchMic.requestPermission()}catch(err){settled=true;window.onNativeMicPermissionResult=null;reject(err)}
+ });
+}
 async function startRTA32(){
  if(rta32.live)return;
  if(!navigator.mediaDevices?.getUserMedia){showToast('Trình duyệt không hỗ trợ truy cập micro. Hãy dùng trình duyệt hiện đại và HTTPS.');rtaStatus32('Không hỗ trợ');return}
@@ -2156,6 +2167,7 @@ async function startRTA32(){
  try{
   const deviceId=document.getElementById('rta-device')?.value||'';
   const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false};if(deviceId)audio.deviceId={exact:deviceId};
+  await requestNativeMicPermission32();
   rta32.stream=await navigator.mediaDevices.getUserMedia({audio,video:false});
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('Web Audio API không khả dụng');
   rta32.ctx=new AC();if(rta32.ctx.state==='suspended')await rta32.ctx.resume();
