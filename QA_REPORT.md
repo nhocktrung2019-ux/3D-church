@@ -29,3 +29,11 @@
 - WebChromeClient still grants only RESOURCE_AUDIO_CAPTURE and denies non-audio requests.
 - Single in-flight permission request and JS allow/deny callback added.
 - Automated source checks added. Physical Android dialog and hardware microphone testing remain outstanding.
+
+
+## Build 24.5 QA — calculator removal and 3D workspace
+- Removed standalone Build 22.1 calculator markup, script, module navigation, and stale recalc hook.
+- Verified CBT model records remain in SPEAKER_DB; only the calculator module was removed.
+- Added responsive 3D viewport styling, Fit and Fullscreen controls, and resize/orientation recovery.
+- Android WebView index is synchronized byte-for-byte with web/index.html.
+- Source-level regression checks added to CI. Actual GPU/WebGL, touch and fullscreen behavior still require physical-device testing.
