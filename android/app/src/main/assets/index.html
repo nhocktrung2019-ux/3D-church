@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Church Acoustic Pro Build 24.2 — Architecture / Acoustic Bridge</title>
+    <title>Church Acoustic Pro Build 24.5 — Professional 3D Workspace</title>
     <!-- Tải Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tải Three.js & OrbitControls -->
@@ -61,7 +61,7 @@
             </svg>
         </div>
         <div>
-            <h1 class="text-sm md:text-base font-bold text-white leading-tight">Church Acoustic Pro Build 24.2</h1>
+            <h1 class="text-sm md:text-base font-bold text-white leading-tight">Church Acoustic Pro Build 24.4</h1>
             <p class="text-[11px] text-slate-400 hidden sm:block">Không gian mô phỏng & Bảng điều khiển tách biệt</p>
         </div>
     </div>
@@ -2058,6 +2058,16 @@ window.addEventListener('load',()=>refreshAlignControls31());
     </div>
   </div>
 
+  <div class="rounded-xl border border-slate-700/80 bg-slate-950 p-2">
+    <div class="mb-1 flex items-center justify-between gap-2">
+      <b class="text-slate-200">Mức tín hiệu micrô đầu vào</b>
+      <span id="rta-input-level" class="font-mono text-emerald-300">— dBFS</span>
+    </div>
+    <div class="h-2 overflow-hidden rounded-full bg-slate-800" role="meter" aria-label="Mức tín hiệu micrô" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="rta-input-meter" class="h-full w-0 rounded-full bg-emerald-400 transition-[width] duration-75"></div>
+    </div>
+    <div id="rta-input-state" class="mt-1 text-[10px] text-slate-400" aria-live="polite">Chưa có tín hiệu · dBFS chưa hiệu chuẩn</div>
+  </div>
   <div class="grid grid-cols-2 gap-2">
     <label class="text-slate-300">Thiết bị đầu vào
       <select id="rta-device" class="w-full mt-1 rounded-lg border border-slate-700 bg-slate-950 p-2 text-slate-100">
@@ -2125,10 +2135,31 @@ window.addEventListener('load',()=>refreshAlignControls31());
 // v3.2 RTA engine — Web Audio API, 1/3-octave analysis and responsive workbench
 // ============================================================================
 const RTA32_CENTERS = [20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
-let rta32 = {ctx:null,stream:null,source:null,analyser:null,buffer:null,raf:0,live:false,lastPaint:0,bands:[],peaks:[],peakHold:[],waterfallCtx:null,startedAt:0};
+let rta32 = {ctx:null,stream:null,source:null,analyser:null,buffer:null,timeBuffer:null,raf:0,live:false,lastPaint:0,bands:[],peaks:[],peakHold:[],waterfallCtx:null,startedAt:0};
 function rtaStatus32(message,active=false){const el=document.getElementById('rta-status');if(el){el.textContent=message;el.className='rounded-full px-2 py-1 '+(active?'bg-emerald-900 text-emerald-200':'bg-slate-800 text-slate-300')}}
+function updateMicInputMeter32(){
+ const a=rta32.analyser,buf=rta32.timeBuffer;if(!a||!buf)return;
+ a.getFloatTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
+ const rms=Math.sqrt(sum/buf.length),dbfs=rms>0?20*Math.log10(rms):-120;
+ const shown=Math.max(-120,Math.min(0,dbfs)),pct=Math.max(0,Math.min(100,(shown+60)/60*100));
+ const level=document.getElementById('rta-input-level'),bar=document.getElementById('rta-input-meter'),state=document.getElementById('rta-input-state');
+ if(level)level.textContent=shown.toFixed(1)+' dBFS';
+ if(bar)bar.style.width=pct.toFixed(1)+'%';
+ if(state)state.textContent=dbfs>-60?'Đang nhận tín hiệu · mức số tương đối, chưa phải dB SPL':'Đang chờ tín hiệu rõ hơn · kiểm tra micro và âm lượng đầu vào';
+}
 function updateRTASmoothing32(value){const n=Math.max(0,Math.min(90,Number(value)||0));const label=document.getElementById('rta-smooth-val');if(label)label.textContent=n+'%';if(rta32.analyser)rta32.analyser.smoothingTimeConstant=n/100}
 async function refreshRTADevices32(){const select=document.getElementById('rta-device');if(!select||!navigator.mediaDevices?.enumerateDevices)return;try{const old=select.value;const devices=await navigator.mediaDevices.enumerateDevices();const inputs=devices.filter(d=>d.kind==='audioinput');select.innerHTML='<option value="">Micro mặc định</option>'+inputs.map((d,i)=>`<option value="${d.deviceId}">${(d.label||'Micro '+(i+1)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</option>`).join('');if(old&&inputs.some(d=>d.deviceId===old))select.value=old}catch(e){console.warn('Không thể liệt kê micro',e)}}
+function requestNativeMicPermission32(){
+ return new Promise((resolve,reject)=>{
+  if(!window.ChurchMic?.requestPermission){resolve(true);return}
+  let settled=false;
+  window.onNativeMicPermissionResult=(granted)=>{
+   if(settled)return;settled=true;window.onNativeMicPermissionResult=null;
+   if(granted)resolve(true);else reject(new DOMException('Quyền micro chưa được cấp. Hãy kiểm tra quyền ứng dụng trong Cài đặt Android.','NotAllowedError'));
+  };
+  try{window.ChurchMic.requestPermission()}catch(err){settled=true;window.onNativeMicPermissionResult=null;reject(err)}
+ });
+}
 async function startRTA32(){
  if(rta32.live)return;
  if(!navigator.mediaDevices?.getUserMedia){showToast('Trình duyệt không hỗ trợ truy cập micro. Hãy dùng trình duyệt hiện đại và HTTPS.');rtaStatus32('Không hỗ trợ');return}
@@ -2136,17 +2167,19 @@ async function startRTA32(){
  try{
   const deviceId=document.getElementById('rta-device')?.value||'';
   const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false};if(deviceId)audio.deviceId={exact:deviceId};
+  await requestNativeMicPermission32();
   rta32.stream=await navigator.mediaDevices.getUserMedia({audio,video:false});
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('Web Audio API không khả dụng');
   rta32.ctx=new AC();if(rta32.ctx.state==='suspended')await rta32.ctx.resume();
   rta32.analyser=rta32.ctx.createAnalyser();rta32.analyser.fftSize=Number(document.getElementById('rta-fft')?.value)||32768;rta32.analyser.minDecibels=-110;rta32.analyser.maxDecibels=-10;rta32.analyser.smoothingTimeConstant=(Number(document.getElementById('rta-smooth')?.value)||35)/100;
   rta32.source=rta32.ctx.createMediaStreamSource(rta32.stream);rta32.source.connect(rta32.analyser); // Không nối destination để tránh phát tiếng/feedback qua loa.
-  rta32.buffer=new Float32Array(rta32.analyser.frequencyBinCount);rta32.peakHold=RTA32_CENTERS.map(()=>-120);rta32.live=true;rta32.startedAt=Date.now();
+  rta32.buffer=new Float32Array(rta32.analyser.frequencyBinCount);rta32.timeBuffer=new Float32Array(2048);rta32.peakHold=RTA32_CENTERS.map(()=>-120);rta32.live=true;rta32.startedAt=Date.now();
+  const micTrack=rta32.stream.getAudioTracks()[0];if(micTrack)micTrack.addEventListener('ended',()=>{if(rta32.live){stopRTA32();rtaStatus32('Micro bị ngắt');showToast('Kết nối micro đã bị ngắt')}});
   if(stop)stop.disabled=false;if(start)start.disabled=true;const deviceSel=document.getElementById('rta-device'),fftSel=document.getElementById('rta-fft');if(deviceSel)deviceSel.disabled=true;if(fftSel)fftSel.disabled=true;rtaStatus32('Đang đo · '+Math.round(rta32.ctx.sampleRate/1000)+' kHz',true);
   await refreshRTADevices32();rtaLoop32();showToast('RTA đã kết nối micro');
  }catch(err){console.error(err);stopRTA32();const msg=err?.name==='NotAllowedError'?'Bạn chưa cấp quyền micro.':err?.name==='NotFoundError'?'Không tìm thấy micro đầu vào.':err?.name==='NotReadableError'?'Micro đang được ứng dụng khác sử dụng.':(err?.message||'Không thể khởi động RTA.');rtaStatus32('Lỗi micro');showToast(msg)}
 }
-function stopRTA32(){rta32.live=false;if(rta32.raf)cancelAnimationFrame(rta32.raf);rta32.raf=0;try{rta32.source?.disconnect()}catch(e){}try{rta32.stream?.getTracks().forEach(t=>t.stop())}catch(e){}try{rta32.ctx?.close()}catch(e){}rta32.source=null;rta32.stream=null;rta32.analyser=null;rta32.ctx=null;rta32.buffer=null;const a=document.getElementById('rta-start'),b=document.getElementById('rta-stop');if(a)a.disabled=false;if(b)b.disabled=true;const deviceSel=document.getElementById('rta-device'),fftSel=document.getElementById('rta-fft');if(deviceSel)deviceSel.disabled=false;if(fftSel)fftSel.disabled=false;rtaStatus32('Đã dừng');}
+function stopRTA32(){rta32.live=false;if(rta32.raf)cancelAnimationFrame(rta32.raf);rta32.raf=0;try{rta32.source?.disconnect()}catch(e){}try{rta32.stream?.getTracks().forEach(t=>t.stop())}catch(e){}try{rta32.ctx?.close()}catch(e){}rta32.source=null;rta32.stream=null;rta32.analyser=null;rta32.ctx=null;rta32.buffer=null;rta32.timeBuffer=null;const meter=document.getElementById('rta-input-meter'),level=document.getElementById('rta-input-level'),state=document.getElementById('rta-input-state');if(meter)meter.style.width='0%';if(level)level.textContent='— dBFS';if(state)state.textContent='Đã dừng · dBFS chưa hiệu chuẩn';const a=document.getElementById('rta-start'),b=document.getElementById('rta-stop');if(a)a.disabled=false;if(b)b.disabled=true;const deviceSel=document.getElementById('rta-device'),fftSel=document.getElementById('rta-fft');if(deviceSel)deviceSel.disabled=false;if(fftSel)fftSel.disabled=false;rtaStatus32('Đã dừng');}
 function resetRTAPeaks32(){rta32.peakHold=RTA32_CENTERS.map(()=>-120);if(rta32.bands.length)drawRTA32();showToast('Đã xóa Peak Hold')}
 function analyzeBands32(){const a=rta32.analyser;if(!a||!rta32.buffer)return; a.getFloatFrequencyData(rta32.buffer);const binHz=rta32.ctx.sampleRate/a.fftSize,offset=Number(document.getElementById('rta-offset')?.value)||0;const vals=RTA32_CENTERS.map((fc,i)=>{const lo=fc/Math.pow(2,1/6),hi=fc*Math.pow(2,1/6);let from=Math.max(0,Math.ceil(lo/binHz)),to=Math.min(rta32.buffer.length-1,Math.floor(hi/binHz));let energy=0,count=0;for(let k=from;k<=to;k++){const db=rta32.buffer[k];if(Number.isFinite(db)&&db>-119){energy+=Math.pow(10,db/10);count++}}if(!count){const k=Math.max(0,Math.min(rta32.buffer.length-1,Math.round(fc/binHz)));const db=rta32.buffer[k];energy=Math.pow(10,(Number.isFinite(db)?db:-120)/10);count=1}const raw=10*Math.log10(Math.max(1e-12,energy/count));return {f:fc,dbfs:raw,db:raw+offset}});rta32.bands=vals;
  const avg=vals.reduce((a,v)=>a+v.dbfs,0)/vals.length;const display=avg+offset;const level=document.getElementById('rta-level');if(level)level.textContent='TB 31 dải: '+display.toFixed(1)+' dB*';
@@ -2159,7 +2192,7 @@ function drawRTA32(){const canvas=document.getElementById('rta-spectrum');if(!ca
  c.fillStyle='#94a3b8';c.font='8px Inter, sans-serif';[[0,'20'],[8,'125'],[14,'500'],[20,'2k'],[26,'8k'],[30,'20k']].forEach(([i,t])=>{const x=left+(i+.3)*bw;c.fillText(t,x-5,h-7)});
  const p=document.getElementById('rta-peaks');if(p){p.innerHTML=rta32.peaks.length?rta32.peaks.map(q=>`<div class="flex items-center justify-between rounded bg-slate-800 px-2 py-1"><b class="text-amber-200">${q.f>=1000?(q.f/1000).toFixed(2)+' kHz':Math.round(q.f)+' Hz'}</b><span>${q.db.toFixed(1)} dB · +${q.prom.toFixed(1)} dB</span></div>`).join(''):'<span class="text-slate-500">Chưa phát hiện đỉnh hẹp nổi bật.</span>'}}
 function drawWaterfall32(){const canvas=document.getElementById('rta-waterfall');if(!canvas||!rta32.bands.length)return;const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(280,canvas.clientWidth||300),h=canvas.clientHeight||76;if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const c=canvas.getContext('2d');c.fillStyle='#020617';c.fillRect(0,0,w*dpr,h*dpr)}const c=canvas.getContext('2d');c.save();c.setTransform(dpr,0,0,dpr,0,0);c.drawImage(canvas,dpr,0,canvas.width-dpr,canvas.height,0,0,w-1,h);const n=rta32.bands.length;for(let i=0;i<n;i++){const v=rta32.bands[n-1-i].db,offset=Number(document.getElementById('rta-offset')?.value)||0,norm=Math.max(0,Math.min(1,(v-(-100+offset))/(100)));c.fillStyle=`hsl(${205+norm*80} 82% ${18+norm*42}%)`;c.fillRect(w-1,i*h/n,1,Math.ceil(h/n)+1)}c.restore()}
-function rtaLoop32(){if(!rta32.live)return;const now=performance.now();if(now-rta32.lastPaint>55){analyzeBands32();drawRTA32();drawWaterfall32()}rta32.raf=requestAnimationFrame(rtaLoop32)}
+function rtaLoop32(){if(!rta32.live)return;updateMicInputMeter32();const now=performance.now();if(now-rta32.lastPaint>55){analyzeBands32();drawRTA32();drawWaterfall32()}rta32.raf=requestAnimationFrame(rtaLoop32)}
 function exportRTACSV32(){if(!rta32.bands.length){showToast('Hãy bắt đầu RTA để có dữ liệu');return}const offset=Number(document.getElementById('rta-offset')?.value)||0,rows=[['Church Acoustic 3D Pro v3.2 — RTA 1/3 Octave'],['Captured at',new Date().toISOString()],['Sample rate',rta32.ctx?.sampleRate||'stopped'],['Calibration offset dB',offset],['Frequency Hz','dBFS','Displayed dB','Peak Hold dB'],...rta32.bands.map((b,i)=>[b.f,b.dbfs,b.db,rta32.peakHold[i]])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Church-Acoustic-RTA-31-Band.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Đã xuất CSV RTA')}
 function toggleRTA32(show){const p=document.getElementById('rta-panel');if(!p)return;if(show===undefined)show=p.classList.contains('hidden');p.classList.toggle('hidden',!show)}
 function openWorkbench32(which){const lab=document.getElementById('v3-lab'),align=document.getElementById('align-v31'),rta=document.getElementById('rta-panel');[lab,align,rta].forEach(el=>el?.classList.add('hidden'));if(which==='lab'){lab?.classList.remove('hidden')}else if(which==='align'){align?.classList.remove('hidden');refreshAlignControls31()}else if(which==='rta'){rta?.classList.remove('hidden');drawRTA32()}}
@@ -2843,74 +2876,8 @@ $('opt').onclick=optimize;$('calc').onclick=evaluate;$('csv').onclick=()=>{if(!g
 </script>
 <!-- /Build 22.0 -->
 
-<!-- Build 22.1 Line Array Calculator -->
-<section id="b221" style="max-width:1160px;margin:24px auto;padding:18px;border:1px solid #64748b55;border-radius:16px;background:var(--panel,#111827);color:var(--text,#f3f4f6);font-family:inherit">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Build 22.1 · Line Array Calculator</h2><span style="font-size:12px;border:1px solid #64748b55;border-radius:999px;padding:5px 9px">GEOMETRY ESTIMATE</span></div>
-  <p style="opacity:.82;margin:8px 0 14px">Tính hình học mảng loa treo theo góc cabinet và splay. Trục cabinet được quy ước từ ngang hướng xuống phía khán giả; splay dương làm các cabinet phía dưới cúi nhiều hơn. Không thay thế dữ liệu hãng, phần mềm prediction hoặc đo tại hiện trường.</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px">
-    <label>Số cabinet<input id="b221-count" type="number" min="2" max="24" step="1" value="8" style="width:100%"></label>
-    <label>Chiều cao cabinet (m)<input id="b221-height" type="number" min="0.25" max="1.5" step="0.01" value="0.45" style="width:100%"></label>
-    <label>Trim · tâm cabinet đầu (m)<input id="b221-trim" type="number" min="1" max="30" step="0.1" value="10" style="width:100%"></label>
-    <label>Góc cabinet đầu · xuống từ ngang (°)<input id="b221-aim" type="number" min="-15" max="85" step="0.5" value="25" style="width:100%"></label>
-    <label>Splay mặc định / khe (°)<input id="b221-splay" type="number" min="0" max="12" step="0.1" value="2" style="width:100%"></label>
-    <label>Vertical coverage toàn phần (°)<input id="b221-vcov" type="number" min="10" max="160" step="1" value="90" style="width:100%"></label>
-    <label>Khoảng khán giả gần (m)<input id="b221-near" type="number" min="1" max="100" step="0.5" value="5" style="width:100%"></label>
-    <label>Khoảng khán giả xa (m)<input id="b221-far" type="number" min="2" max="150" step="0.5" value="30" style="width:100%"></label>
-    <label>Chiều cao tai người nghe (m)<input id="b221-listener" type="number" min="0.5" max="2.5" step="0.05" value="1.2" style="width:100%"></label>
-    <label style="grid-column:1/-1">Splay tùy chỉnh (°), N−1 giá trị, phân cách dấu phẩy; để trống dùng splay mặc định<input id="b221-custom" type="text" placeholder="Ví dụ: 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0" style="width:100%"></label>
-  </div>
-  <p style="font-size:12px;opacity:.75;margin:8px 0">Splay tùy chỉnh áp theo từng khe từ cabinet 1→2, 2→3…; thiếu giá trị sẽ điền splay mặc định. Cabinet angles được giữ trong giới hạn mô hình 85° xuống từ ngang.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button id="b221-calc" type="button">Tính & vẽ mảng</button><button id="b221-save" type="button">Lưu cấu hình</button><button id="b221-export" type="button">Export JSON</button><button id="b221-import" type="button">Import JSON</button><button id="b221-loadroom" type="button">Nạp phòng từ Build 22.0</button><button id="b221-reset" type="button">Reset</button><input id="b221-file" type="file" accept="application/json" hidden></div>
-  <div id="b221-status" role="status" style="padding:10px;border:1px solid #64748b55;border-radius:10px;margin:8px 0">Sẵn sàng tính. Nhấn “Tính & vẽ mảng”.</div>
-  <div id="b221-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0"></div>
-  <div style="border:1px solid #64748b55;border-radius:12px;padding:8px;overflow:auto;background:#0b1220"><svg id="b221-svg" viewBox="0 0 840 440" role="img" aria-label="Schematic vertical section of line array and projected coverage" style="width:100%;min-width:680px;display:block"></svg></div>
-  <div id="b221-angles" style="font-size:12px;line-height:1.6;margin-top:10px"></div>
-  <div style="font-size:12px;opacity:.78;margin-top:10px">Model notes: cabinet center spacing uses cabinet height and mean angle between adjacent boxes; cabinet depth is schematic. Coverage envelope is a combined upper/lower ray estimate at near/far audience planes (not a validated continuous coverage map). Air absorption, frequency, manufacturer polar data, room reflections, obstacles, phase, and rigging limits are not modeled.</div>
-</section>
-<script>
-(()=>{
- const $=id=>document.getElementById('b221-'+id), key='acp-line-array-b221';
- const defaults={schema:'acp.linearray',version:1,count:8,height:.45,trim:10,aim:25,splay:2,vcov:90,near:5,far:30,listener:1.2,custom:''};
- const inputs=['count','height','trim','aim','splay','vcov','near','far','listener','custom'];
- function read(){let c={...defaults};for(const k of inputs){let el=$(k);if(k==='custom')c[k]=el.value.trim();else c[k]=Number(el.value)}
-  c.count=Math.round(Math.max(2,Math.min(24,Number.isFinite(c.count)?c.count:8)));c.height=Math.max(.25,Math.min(1.5,Number.isFinite(c.height)?c.height:.45));c.trim=Math.max(1,Math.min(30,Number.isFinite(c.trim)?c.trim:10));c.aim=Math.max(-15,Math.min(85,Number.isFinite(c.aim)?c.aim:25));c.splay=Math.max(0,Math.min(12,Number.isFinite(c.splay)?c.splay:2));c.vcov=Math.max(10,Math.min(160,Number.isFinite(c.vcov)?c.vcov:90));c.near=Math.max(1,Math.min(100,Number.isFinite(c.near)?c.near:5));c.far=Math.max(2,Math.min(150,Number.isFinite(c.far)?c.far:30));c.listener=Math.max(.5,Math.min(2.5,Number.isFinite(c.listener)?c.listener:1.2));if(c.far<=c.near)c.far=c.near+1;return c;}
- function fill(c){if(!c||c.schema!=='acp.linearray'||c.version!==1)throw Error('JSON không đúng schema acp.linearray v1');for(const k of inputs)if(k in c)$(k).value=c[k];}
- function angleList(c){let a=[];if(c.custom){let vals=c.custom.split(/[;,\s]+/).filter(Boolean).map(Number);if(vals.some(v=>!Number.isFinite(v)))throw Error('Splay tùy chỉnh có giá trị không phải số');a=vals.slice(0,c.count-1).map(v=>Math.max(0,Math.min(12,v)));}while(a.length<c.count-1)a.push(c.splay);return a;}
- const rad=d=>d*Math.PI/180, fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';
- function geometry(c){let splays=angleList(c),boxes=[],theta=c.aim,x=0,z=c.trim;
- for(let i=0;i<c.count;i++){if(i>0){let prev=theta;theta=Math.min(85,theta+splays[i-1]);let mean=rad((prev+theta)/2);x+=c.height*Math.cos(mean);z-=c.height*Math.sin(mean)}let t=rad(Math.max(-15,Math.min(85,theta))),axis={x:Math.cos(t),z:-Math.sin(t)},perp={x:Math.sin(t),z:Math.cos(t)},depth=.26;
-  let p1={x:x-axis.x*c.height/2-perp.x*depth/2,z:z-axis.z*c.height/2-perp.z*depth/2};let p2={x:x-axis.x*c.height/2+perp.x*depth/2,z:z-axis.z*c.height/2+perp.z*depth/2};let p3={x:x+axis.x*c.height/2+perp.x*depth/2,z:z+axis.z*c.height/2+perp.z*depth/2};let p4={x:x+axis.x*c.height/2-perp.x*depth/2,z:z+axis.z*c.height/2-perp.z*depth/2};boxes.push({i,x,z,theta,axis,pts:[p1,p2,p3,p4]});}
- return {boxes,splays};}
- function envelope(boxes,D,c){let half=c.vcov/2,top=-Infinity,bottom=Infinity,parts=[];for(let b of boxes){let dx=D-b.x;if(dx<=.05)continue;let a1=Math.max(-30,Math.min(85,b.theta-half)),a2=Math.max(-30,Math.min(85,b.theta+half));let z1=b.z-dx*Math.tan(rad(a1)),z2=b.z-dx*Math.tan(rad(a2));let hi=Math.max(z1,z2),lo=Math.min(z1,z2);if(Number.isFinite(hi)&&Number.isFinite(lo)){top=Math.max(top,hi);bottom=Math.min(bottom,lo);parts.push({hi,lo});}}
- if(!parts.length)return null;return {top,bottom,clippedTop:Math.min(30,Math.max(0,top)),clippedBottom:Math.min(30,Math.max(0,bottom)),inside:c.listener>=Math.max(0,bottom)&&c.listener<=Math.max(0,top),count:parts.length};}
- function render(c,g,n,f){let svg=$('svg'),W=840,H=440,L=58,R=22,T=22,B=48,plotW=W-L-R,plotH=H-T-B,xmax=Math.max(c.far*1.15,5),zmax=Math.max(5,Math.min(24,c.trim+2,Math.max(c.trim+2,g.boxes[0].z+2)));let nearBand=n,farBand=f;
- // Expand chart to show far/near envelope when finite, but cap vertical scale to keep readable.
- if(n&&f){let cand=Math.max(n.top,f.top);if(Number.isFinite(cand))zmax=Math.min(24,Math.max(zmax,cand+1));}
- let X=x=>L+x/xmax*plotW,Z=z=>T+plotH-(Math.max(0,Math.min(zmax,z))/zmax*plotH);
- let parts=[];parts.push(`<rect x="${L}" y="${T}" width="${plotW}" height="${plotH}" fill="#0b1220"/>`);
- for(let xg=0;xg<=xmax;xg+=5){parts.push(`<line x1="${X(xg)}" y1="${T}" x2="${X(xg)}" y2="${T+plotH}" stroke="#334155" stroke-width="1"/><text x="${X(xg)}" y="${T+plotH+20}" fill="#94a3b8" font-size="11" text-anchor="middle">${xg.toFixed(0)}m</text>`)}
- for(let zg=0;zg<=zmax;zg+=2){parts.push(`<line x1="${L}" y1="${Z(zg)}" x2="${L+plotW}" y2="${Z(zg)}" stroke="#334155" stroke-width="1"/><text x="${L-8}" y="${Z(zg)+4}" fill="#94a3b8" font-size="11" text-anchor="end">${zg}m</text>`)}
- parts.push(`<line x1="${L}" y1="${Z(0)}" x2="${L+plotW}" y2="${Z(0)}" stroke="#e2e8f0" stroke-width="2"/>`);
- function band(D,env,color,label){if(!env)return;let hi=Math.max(0,Math.min(zmax,env.top)),lo=Math.max(0,Math.min(zmax,env.bottom));let xx=X(D);parts.push(`<rect x="${xx-6}" y="${Z(hi)}" width="12" height="${Math.max(1,Z(lo)-Z(hi))}" fill="${color}" opacity=".18"/><line x1="${xx-12}" y1="${Z(hi)}" x2="${xx+12}" y2="${Z(hi)}" stroke="${color}" stroke-width="2"/><line x1="${xx-12}" y1="${Z(lo)}" x2="${xx+12}" y2="${Z(lo)}" stroke="${color}" stroke-width="2"/><text x="${xx+10}" y="${T+14}" fill="${color}" font-size="12">${label}</text>`)}
- if(n&&f){let hiN=Math.max(0,Math.min(zmax,n.top)),loN=Math.max(0,Math.min(zmax,n.bottom)),hiF=Math.max(0,Math.min(zmax,f.top)),loF=Math.max(0,Math.min(zmax,f.bottom));parts.push(`<polygon points="${X(c.near)},${Z(hiN)} ${X(c.far)},${Z(hiF)} ${X(c.far)},${Z(loF)} ${X(c.near)},${Z(loN)}" fill="#38bdf8" opacity=".08" stroke="#38bdf8" stroke-dasharray="5 4"/>`);band(c.near,n,'#38bdf8','Near');band(c.far,f,'#f59e0b','Far');}
- let listenersX=X(c.near);parts.push(`<line x1="${listenersX}" y1="${Z(c.listener)}" x2="${X(c.far)}" y2="${Z(c.listener)}" stroke="#a3e635" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${X(c.far)-4}" y="${Z(c.listener)-6}" fill="#a3e635" font-size="11" text-anchor="end">Listener ${c.listener.toFixed(2)}m</text>`);
- // Array suspension/rigging reference
- parts.push(`<line x1="${X(0)}" y1="${T}" x2="${X(0)}" y2="${Z(0)}" stroke="#64748b" stroke-dasharray="4 4"/>`);
- for(let b of g.boxes){let pts=b.pts.map(p=>`${X(p.x)},${Z(p.z)}`).join(' ');parts.push(`<polygon points="${pts}" fill="#64748b" stroke="#e2e8f0" stroke-width="1.2" opacity=".9"/><line x1="${X(b.x)}" y1="${Z(b.z)}" x2="${X(b.x+b.axis.x*1.3)}" y2="${Z(b.z+b.axis.z*1.3)}" stroke="#fbbf24" stroke-width="1.5"/><text x="${X(b.x)+5}" y="${Z(b.z)-2}" fill="#e2e8f0" font-size="10">${b.i+1}</text>`)}
- parts.push(`<text x="${L+plotW/2}" y="${H-8}" fill="#cbd5e1" font-size="12" text-anchor="middle">Khoảng ngang từ mặt treo (m)</text><text x="16" y="${T+plotH/2}" fill="#cbd5e1" font-size="12" transform="rotate(-90 16 ${T+plotH/2})" text-anchor="middle">Độ cao (m)</text>`);
- svg.innerHTML=parts.join('');}
- function stats(c,g,n,f){let all=g.boxes.flatMap(b=>b.pts.map(p=>p.z)),top=Math.max(...all),bottom=Math.min(...all),len=c.count*c.height,spanX=Math.max(...g.boxes.map(b=>b.x))-Math.min(...g.boxes.map(b=>b.x));let cards=[['Cabinet',c.count],['Array length (approx.)',fmt(len)+' m'],['Vertical envelope',fmt(top-bottom)+' m'],['Array forward span',fmt(spanX)+' m'],['Near coverage',n?`${fmt(n.bottom)}–${fmt(n.top)} m`:'No ray'],['Far coverage',f?`${fmt(f.bottom)}–${fmt(f.top)} m`:'No ray'],['Listener at near',n?(n.inside?'Inside envelope':'Outside envelope'):'N/A'],['Listener at far',f?(f.inside?'Inside envelope':'Outside envelope'):'N/A']];$('stats').innerHTML=cards.map(([a,b])=>`<div style="padding:10px;border:1px solid #64748b55;border-radius:10px"><div style="font-size:11px;opacity:.72">${a}</div><b>${b}</b></div>`).join('');$('angles').innerHTML=`<b>Splay sequence:</b> ${g.splays.map(v=>v.toFixed(1)).join('° · ')||'—'}<br><b>Cabinet axis angles from horizontal:</b> ${g.boxes.map(b=>b.theta.toFixed(1)+'°').join(' · ')}<br><b>Coverage band note:</b> vertical envelope from simplified ray projection; near/far ranges may include gaps between cabinet beams.`;}
- function calculate(){try{let c=read(),g=geometry(c),n=envelope(g.boxes,c.near,c),f=envelope(g.boxes,c.far,c);render(c,g,n,f);stats(c,g,n,f);let warnings=[];if(g.boxes.at(-1).theta>=85)warnings.push('Splay cộng dồn chạm giới hạn mô hình 85°; kiểm tra cấu hình.');if(!n||!f)warnings.push('Một mặt phẳng khán giả không có tia forward hợp lệ.');if(n&&f&&((n.top>24)||(f.top>24)))warnings.push('Coverage top vượt vùng hiển thị; chart cắt tại 24 m.');$('status').textContent='Đã tính hình học mảng và projection near/far. '+(warnings.length?'Cảnh báo: '+warnings.join(' '):'Không có cảnh báo giới hạn mô hình.');return c;}catch(e){$('status').textContent='Lỗi tính: '+e.message;return null;}}
- function save(){let c=calculate();if(!c)return;localStorage.setItem(key,JSON.stringify({schema:'acp.linearray',version:1,updatedAt:new Date().toISOString(),...c}));$('status').textContent='Đã lưu cấu hình line array trên trình duyệt này.';}
- function exportJSON(){let c=calculate();if(!c)return;let blob=new Blob([JSON.stringify({schema:'acp.linearray',version:1,exportedAt:new Date().toISOString(),...c},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Church-Acoustic-Build22.1-LineArray.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);}
- function importFile(file){let r=new FileReader();r.onload=()=>{try{let c=JSON.parse(r.result);fill(c);if(!calculate())return;$('status').textContent='Import line-array JSON thành công.';}catch(e){$('status').textContent='Import thất bại: '+e.message;}};r.readAsText(file);}
- function loadRoom(){try{let c=JSON.parse(localStorage.getItem('acp-acoustic-engine-v220')||'null');if(!c||c.schema!=='acp.project'||c.version!==1)throw Error('Chưa tìm thấy project Build 22.0 hợp lệ trong localStorage');let far=Math.max(2,Math.min(150,Number(c.room?.length)||30));$('far').value=far;$('near').value=Math.min(100,Math.max(1,Math.min(5,far-1)));$('listener').value=Math.max(.5,Math.min(2.5,Number(c.grid?.listenerHeight)||1.2));calculate();$('status').textContent='Đã nạp chiều dài phòng và listener height từ Build 22.0; khoảng near mặc định 5m (hoặc điều chỉnh theo phòng).';}catch(e){$('status').textContent=e.message;}}
- function reset(){fill(defaults);calculate();$('status').textContent='Đã khôi phục giá trị mặc định (không xóa cấu hình đã lưu).';}
- $('calc').onclick=()=>{calculate();};$('save').onclick=save;$('export').onclick=exportJSON;$('import').onclick=()=>$('file').click();$('file').onchange=e=>{if(e.target.files?.[0])importFile(e.target.files[0]);e.target.value=''};$('loadroom').onclick=loadRoom;$('reset').onclick=reset;
- try{let saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&saved.schema==='acp.linearray'&&saved.version===1)fill(saved);calculate();}catch(e){$('status').textContent='Lỗi khởi tạo: '+e.message;}
-})();
-</script>
-<!-- /Build 22.1 -->
+<!-- Build 24.5: standalone CBT/Line Array Calculator removed; speaker models retained. -->
+
 
 <!-- Build 22.2 Point Source Designer -->
 <section id="b222" style="margin:16px auto;padding:16px;background:#0f172a;border:1px solid #334155;border-radius:14px;color:#e2e8f0">
@@ -3121,9 +3088,9 @@ $('addw').onclick=()=>add('Wedge');$('adds').onclick=()=>add('Sidefill');$('rese
 <script>
 (()=>{
  const drawer=document.getElementById('acp-module-drawer'),content=document.getElementById('acp-module-content'),nav=document.getElementById('acp-module-nav'),toggle=document.getElementById('acpModuleToggle');
- const mods=[['b215','21.5 · Acoustic Grid'],['b216','21.6 · SPL Mapping'],['b217','21.7 · Directivity'],['b218','21.8 · Summation'],['b219-module','21.9 · Coverage'],['b220','22.0 · Mapping Engine'],['b221','22.1 · Line Array'],['b222','22.2 · Point Source'],['b223','22.3 · Subwoofer'],['b224','22.4 · Delay System'],['b225','22.5 · Front/Out Fill 3D'],['b226','22.6 · Monitor System'],['b227','22.7 · Speaker Database']];
+ const mods=[['b215','21.5 · Acoustic Grid'],['b216','21.6 · SPL Mapping'],['b217','21.7 · Directivity'],['b218','21.8 · Summation'],['b219-module','21.9 · Coverage'],['b220','22.0 · Mapping Engine'],['b222','22.2 · Point Source'],['b223','22.3 · Subwoofer'],['b224','22.4 · Delay System'],['b225','22.5 · Front/Out Fill 3D'],['b226','22.6 · Monitor System'],['b227','22.7 · Speaker Database']];
  mods.forEach(([id,label])=>{let el=document.getElementById(id);if(el)content.appendChild(el);let b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.target=id;b.onclick=()=>{nav.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});};nav.appendChild(b);});
- function refresh(){if(drawer.style.display==='block'){[['b215-generate'],['b216-calc'],['b217-update'],['b218-calc'],['b219-calc'],['b221-calc'],['b224-calc']].forEach(([id])=>document.getElementById(id)?.click());}}
+ function refresh(){if(drawer.style.display==='block'){[['b215-generate'],['b216-calc'],['b217-update'],['b218-calc'],['b219-calc'],['b224-calc']].forEach(([id])=>document.getElementById(id)?.click());}}
  function open(){drawer.style.display='block';toggle?.setAttribute('aria-expanded','true');nav.querySelectorAll('button').forEach(x=>x.classList.remove('active'));nav.querySelector('button')?.classList.add('active');document.getElementById('b215')?.scrollIntoView({block:'start'});requestAnimationFrame(refresh);}
  function close(){drawer.style.display='none';toggle?.setAttribute('aria-expanded','false');}
  toggle?.addEventListener('click',()=>drawer.style.display==='block'?close():open());document.getElementById('acp-module-close')?.addEventListener('click',close);
@@ -3812,6 +3779,43 @@ try{make()}catch(e){$('status').textContent=e.message}
 (()=>{const nav=document.getElementById('acp-module-nav'),content=document.getElementById('acp-module-content'),el=document.getElementById('b242');if(el&&content&&nav&&!document.querySelector('[data-target="b242"]')){content.appendChild(el);const b=document.createElement('button');b.type='button';b.textContent='24.2 · Advanced Surface Acoustics';b.dataset.target='b242';b.onclick=()=>{nav.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');el.style.display='block';el.scrollIntoView({behavior:'smooth',block:'start'});};nav.appendChild(b);const head=document.querySelector('#acp-module-drawer .acp-drawer-head b');if(head)head.parentElement.querySelector('div').textContent='Build 21.5 → 24.2 · Advanced Surface Acoustics';}})();
 </script>
 <!-- /BUILD 24.2 -->
+
+
+<!-- BUILD 24.5 · Professional 3D workspace -->
+<style id="acp-build245-3d-style">
+#viewport-wrapper{min-width:0!important;min-height:clamp(420px,68vh,900px)!important;background:radial-gradient(ellipse at 50% 38%,#142b45 0%,#07111f 58%,#030712 100%)!important;border:1px solid rgba(100,180,220,.22);border-radius:16px;box-shadow:0 18px 55px rgba(0,0,0,.34)}
+#canvas-container{height:100%!important;min-height:clamp(400px,66vh,880px)!important;border-radius:16px}
+#canvas-container>canvas{display:block;max-width:100%}
+#acp3d-toolbar{padding:5px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#acp3d-toolbar .acp3d-title{background:rgba(3,18,34,.92);border-color:rgba(56,189,248,.42);box-shadow:0 5px 20px rgba(0,0,0,.25)}
+#acp3d-toolbar button{min-height:34px;padding:7px 11px;border-radius:9px;transition:background .16s,border-color .16s,transform .16s}
+#acp3d-toolbar button:active{transform:scale(.97)}
+#acp3d-toolbar button:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
+#acp3d-toolbar .acp3d-controls,#acp3d-toolbar .acp3d-layers{gap:6px}
+#acp3d-toolbar .acp3d-layers button{background:rgba(15,23,42,.88)}
+#viewport-wrapper:fullscreen{width:100vw;height:100vh;min-height:100vh!important;border-radius:0}
+#viewport-wrapper:fullscreen #canvas-container{height:100vh!important;min-height:100vh!important}
+@media(min-width:1024px){#viewport-wrapper{min-height:min(78vh,920px)!important}#canvas-container{min-height:min(76vh,900px)!important}}
+@media(max-width:800px){#viewport-wrapper{min-height:58dvh!important;max-height:none!important;border-radius:12px}#canvas-container{min-height:56dvh!important}#acp3d-toolbar{top:6px;left:6px;right:6px}#acp3d-toolbar button{min-height:34px;font-size:10px;padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){#acp3d-toolbar button{transition:none}}
+</style>
+<script id="acp-build245-3d-workspace">
+(function(){
+ const host=document.getElementById('viewport-wrapper'),canvasHost=document.getElementById('canvas-container'),bar=document.getElementById('acp3d-toolbar');
+ if(!host||!canvasHost||!bar||bar.dataset.build245==='1')return;bar.dataset.build245='1';
+ const controls=bar.querySelector('.acp3d-controls');if(!controls)return;
+ const make=(id,label,title)=>{const b=document.createElement('button');b.type='button';b.id=id;b.textContent=label;b.title=title;b.setAttribute('aria-label',title);return b};
+ const fit=make('acp3d-fit','FIT','Căn mô hình vừa viewport'),full=make('acp3d-fullscreen','⛶','Bật / tắt toàn màn hình');controls.append(fit,full);
+ function resize(){try{if(window.renderer&&window.camera&&canvasHost.clientWidth>0&&canvasHost.clientHeight>0){const w=canvasHost.clientWidth,h=canvasHost.clientHeight;if(window.camera.isPerspectiveCamera){window.camera.aspect=w/h;window.camera.updateProjectionMatrix()}window.renderer.setSize(w,h,false);if(typeof window.onWindowResize==='function')window.onWindowResize()}}catch(e){console.warn('Build 24.5 viewport resize:',e)}}
+ fit.addEventListener('click',()=>{try{if(typeof window.fitCameraToScene==='function')window.fitCameraToScene();else if(window.controls&&window.camera){window.controls.target.set(0,2,0);window.camera.position.set(24,17,30);window.controls.update()}resize()}catch(e){console.warn('3D fit:',e)}});
+ full.addEventListener('click',async()=>{try{if(!document.fullscreenElement){if(host.requestFullscreen)await host.requestFullscreen();else{const st=bar.querySelector('#acp3d-status');if(st)st.textContent='FULLSCREEN NOT SUPPORTED';return}}else await document.exitFullscreen()}catch(e){const st=bar.querySelector('#acp3d-status');if(st)st.textContent='FULLSCREEN BLOCKED'}});
+ document.addEventListener('fullscreenchange',()=>{full.textContent=document.fullscreenElement?'✕':'⛶';resize();setTimeout(resize,180)});
+ if('ResizeObserver'in window){const ro=new ResizeObserver(resize);ro.observe(host)}
+ window.addEventListener('orientationchange',()=>setTimeout(resize,350));window.addEventListener('pageshow',()=>setTimeout(resize,250));
+ setTimeout(resize,250);setTimeout(resize,900);
+})();
+</script>
+<!-- /BUILD 24.5 -->
 
 </body>
 </html>
