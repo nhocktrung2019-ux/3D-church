@@ -32,3 +32,10 @@ CI chạy:
 - Tiết diện cột giả định 0.45 × 0.45 m; marker cửa/cửa sổ không trừ khỏi diện tích tường.
 - Hệ số hấp thụ là giá trị tham khảo, cần thay bằng dữ liệu hãng/đo đạc.
 - RT60 Sabine hiển thị chỉ là chỉ báo sơ bộ. Build 24.2 chưa tự động cập nhật bộ giải RT60/ray tracing cũ và không tuyên bố ray tracing 3D đã được xác thực.
+
+
+## Build 24.5 — Professional 3D Workspace
+- Removed the standalone CBT / Line Array Calculator panel; CBT speaker models and speaker placement tools remain available.
+- The 3D workspace has a larger responsive viewport, improved styling, Fit and Fullscreen controls, and viewport resize recovery.
+- Web and Android WebView assets are kept identical.
+- Run source regression checks with `node tests/verify_build24_5_workspace.js`.
