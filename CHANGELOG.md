@@ -34,3 +34,13 @@
 - Kept WebChromeClient audio-only permission handling as a second authorization gate and denied non-audio capture requests.
 - Added single-flight protection against duplicate permission dialogs and source-level regression tests.
 - Physical-device prompt behavior still requires validation on the installed APK.
+
+
+## Build 24.5 — CBT calculator removal & professional 3D workspace
+- Removed the standalone Build 22.1 Line Array / CBT calculator panel, navigation entry, and stale recalculation hook.
+- Retained CBT loudspeaker model entries in the speaker database and existing speaker placement/editing workflows.
+- Expanded the 3D viewport responsively for desktop and Android; refreshed technical styling and toolbar touch targets.
+- Added Fit and Fullscreen controls plus resize/orientation recovery for the Three.js viewport.
+- Synchronized the Android WebView asset with the canonical web application.
+- Added automated source checks for calculator removal, CBT model preservation, 3D controls, and Web/Android asset parity.
+- This UI upgrade does not claim new acoustic prediction accuracy or replace physical calibration.
