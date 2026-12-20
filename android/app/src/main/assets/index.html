@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Church Acoustic Pro Build 24.5 — Professional 3D Workspace</title>
+    <title>Church Acoustic Pro Build 24.6 — Professional 3D Acoustic Inspector</title>
     <!-- Tải Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tải Three.js & OrbitControls -->
@@ -61,7 +61,7 @@
             </svg>
         </div>
         <div>
-            <h1 class="text-sm md:text-base font-bold text-white leading-tight">Church Acoustic Pro Build 24.4</h1>
+            <h1 class="text-sm md:text-base font-bold text-white leading-tight">Church Acoustic Pro Build 24.6</h1>
             <p class="text-[11px] text-slate-400 hidden sm:block">Không gian mô phỏng & Bảng điều khiển tách biệt</p>
         </div>
     </div>
@@ -3816,6 +3816,74 @@ try{make()}catch(e){$('status').textContent=e.message}
 })();
 </script>
 <!-- /BUILD 24.5 -->
+
+
+<!-- BUILD 24.6 · 3D acoustic scene inspector and live engineering telemetry -->
+<style id="acp-build246-professional-inspector">
+#acp246-panel{position:absolute;z-index:24;right:12px;bottom:12px;width:min(310px,calc(100% - 24px));max-height:min(48vh,390px);overflow:auto;background:rgba(5,15,29,.92);border:1px solid rgba(56,189,248,.34);border-radius:14px;box-shadow:0 16px 44px rgba(0,0,0,.38);backdrop-filter:blur(14px);color:#e2e8f0;font:12px Inter,system-ui,sans-serif}
+#acp246-panel[hidden]{display:none}
+#acp246-panel .a246-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(71,85,105,.55)}
+#acp246-panel .a246-title{font-weight:800;letter-spacing:.035em;color:#a5f3fc}
+#acp246-panel .a246-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px}
+#acp246-panel .a246-stat{background:rgba(15,31,50,.88);border:1px solid rgba(71,85,105,.55);border-radius:9px;padding:8px;min-width:0}
+#acp246-panel .a246-stat small{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}
+#acp246-panel .a246-stat b{display:block;color:#e0f2fe;font:700 15px ui-monospace,monospace;overflow-wrap:anywhere}
+#acp246-panel .a246-detail{margin:0 10px 10px;padding:10px;background:rgba(15,23,42,.82);border:1px solid rgba(71,85,105,.5);border-radius:9px;line-height:1.65}
+#acp246-panel .a246-actions{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 10px}
+#acp246-panel button{border:1px solid #334155;background:#17283e;color:#e2e8f0;border-radius:7px;padding:6px 9px;font-weight:700;font-size:10px}
+#acp246-panel button:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
+#acp246-toggle{position:absolute;right:12px;bottom:12px;z-index:23;background:rgba(8,47,73,.94);border:1px solid #0e7490;color:#cffafe;border-radius:10px;padding:9px 11px;font:700 11px Inter,system-ui,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+@media(max-width:800px){#acp246-panel{right:8px;bottom:8px;width:min(290px,calc(100% - 16px));max-height:38dvh}#acp246-toggle{right:8px;bottom:8px}}
+</style>
+<button id="acp246-toggle" type="button" aria-controls="acp246-panel" aria-expanded="false">◉ LIVE 3D DATA</button>
+<section id="acp246-panel" aria-label="Bảng giám sát mô phỏng 3D" hidden>
+ <div class="a246-head"><span class="a246-title">CHURCH 3D · LIVE INSPECTOR 24.6</span><button id="acp246-close" type="button" aria-label="Đóng bảng giám sát">✕</button></div>
+ <div class="a246-grid">
+  <div class="a246-stat"><small>LOA ĐANG BỐ TRÍ</small><b id="a246-speakers">0</b></div>
+  <div class="a246-stat"><small>MODEL 3D</small><b id="a246-models">0</b></div>
+  <div class="a246-stat"><small>CHIỀU DÀI NAVE</small><b id="a246-length">—</b></div>
+  <div class="a246-stat"><small>CHIỀU RỘNG NAVE</small><b id="a246-width">—</b></div>
+ </div>
+ <div class="a246-detail" id="a246-detail" aria-live="polite">Chọn một loa trong mô hình để xem thông số vị trí và hướng phủ.</div>
+ <div class="a246-actions"><button id="a246-fit" type="button">FIT SCENE</button><button id="a246-export" type="button">XUẤT SNAPSHOT JSON</button></div>
+</section>
+<script id="acp-build246-professional-inspector">
+(function(){
+ 'use strict';
+ const host=document.getElementById('viewport-wrapper'),panel=document.getElementById('acp246-panel'),toggle=document.getElementById('acp246-toggle');
+ if(!host||!panel||!toggle)return;
+ const $=id=>document.getElementById(id);
+ function snapshot(){
+  const count=Array.isArray(speakers)?speakers.length:0;
+  const models=Array.isArray(speakers)?new Set(speakers.map(s=>s.modelKey).filter(Boolean)).size:0;
+  const a=typeof archState!=='undefined'?archState:{};
+  const selected=Array.isArray(speakers)?speakers.find(s=>s.id===selectedSpeakerId):null;
+  $('a246-speakers').textContent=String(count);
+  $('a246-models').textContent=String(models);
+  $('a246-length').textContent=Number.isFinite(+a.naveLength)?(+a.naveLength).toFixed(1)+' m':'—';
+  $('a246-width').textContent=Number.isFinite(+a.naveWidth)?(+a.naveWidth).toFixed(1)+' m':'—';
+  if(selected){
+   const spec=typeof SPEAKER_DB!=='undefined'?SPEAKER_DB[selected.modelKey]:null;
+   $('a246-detail').textContent=(spec?.name||selected.modelKey||'Loa đã chọn')+' · ID '+selected.id+' | X '+(+selected.x).toFixed(2)+' m · Y '+(+selected.y).toFixed(2)+' m · Z '+(+selected.z).toFixed(2)+' m | Pan '+(+selected.pan).toFixed(1)+'° · Tilt '+(+selected.tilt).toFixed(1)+'° · Gain '+(+selected.gain).toFixed(1)+' dB';
+  }else $('a246-detail').textContent='Chưa chọn loa. Chọn một loa trong mô hình hoặc danh sách loa để xem vị trí, góc Pan/Tilt và Gain.';
+ }
+ function setOpen(open){panel.hidden=!open;toggle.hidden=open;toggle.setAttribute('aria-expanded',String(open));if(open)snapshot()}
+ toggle.addEventListener('click',()=>setOpen(true));
+ $('acp246-close').addEventListener('click',()=>setOpen(false));
+ $('a246-fit').addEventListener('click',()=>{if(typeof fitCameraToScene==='function')fitCameraToScene();snapshot()});
+ $('a246-export').addEventListener('click',()=>{
+  const a=typeof archState!=='undefined'?archState:{};
+  const data={schema:'acp.church-acoustic-live-snapshot',version:'24.6',createdAt:new Date().toISOString(),architecture:{naveLength:a.naveLength,naveWidth:a.naveWidth,wallHeight:a.wallHeight,sanctuaryDepth:a.sanctuaryDepth},speakers:Array.isArray(speakers)?speakers.map(s=>({id:s.id,modelKey:s.modelKey,x:s.x,y:s.y,z:s.z,pan:s.pan,tilt:s.tilt,gain:s.gain,syncEnabled:!!s.syncEnabled})):[],selectedSpeakerId:selectedSpeakerId||null,notes:['Snapshot of current application state; not a calibrated acoustic measurement.','SPL coverage and room-acoustic predictions remain subject to source model and field verification.']};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='Church-Acoustic-Pro-Build24_6-Live-Snapshot.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1200);
+ });
+ const wrap=(name,after)=>{const original=window[name];if(typeof original!=='function'||original.__acp246)return;const fn=function(){const result=original.apply(this,arguments);try{after()}catch(e){console.warn('ACP 24.6 telemetry:',e)}return result};fn.__acp246=true;window[name]=fn};
+ wrap('selectSpeaker',snapshot);wrap('addSpeaker',snapshot);wrap('removeSpeaker',snapshot);wrap('updateArchParam',snapshot);wrap('rebuildSpeakers3D',snapshot);
+ window.addEventListener('resize',snapshot,{passive:true});
+ snapshot();
+ window.acpLiveInspector246={refresh:snapshot,open:()=>setOpen(true),close:()=>setOpen(false),version:'24.6'};
+})();
+</script>
+<!-- /BUILD 24.6 -->
 
 </body>
 </html>
