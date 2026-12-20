@@ -39,3 +39,10 @@ CI chạy:
 - The 3D workspace has a larger responsive viewport, improved styling, Fit and Fullscreen controls, and viewport resize recovery.
 - Web and Android WebView assets are kept identical.
 - Run source regression checks with `node tests/verify_build24_5_workspace.js`.
+
+## Build 24.6 — Professional 3D Acoustic Inspector
+- Adds a compact live engineering inspector inside the 3D viewport with speaker count, distinct model count, nave dimensions, and selected-speaker position / Pan / Tilt / Gain.
+- Adds a one-click JSON snapshot export for the current architecture and speaker layout. The snapshot is explicitly labeled as application state, not a calibrated acoustic measurement.
+- Preserves the Build 24.5 responsive 3D workspace, Fit / Fullscreen controls, CBT speaker model library, and speaker placement workflow.
+- Keeps `web/index.html` and the Android WebView asset synchronized.
+- Run regression checks with `node tests/verify_build24_6_inspector.js`.
