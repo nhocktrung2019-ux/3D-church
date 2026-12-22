@@ -3982,5 +3982,71 @@ try{make()}catch(e){$('status').textContent=e.message}
 </script>
 <!-- /BUILD 24.7 -->
 
+
+<!-- BUILD 24.8 · 3D acoustic ray tracing and overlap diagnostics -->
+<style id="acp-build248-ray-style">
+#acp248-panel{position:absolute;z-index:25;right:12px;top:12px;width:min(330px,calc(100% - 24px));max-height:min(52vh,430px);overflow:auto;background:rgba(5,15,29,.95);border:1px solid rgba(129,140,248,.4);border-radius:14px;box-shadow:0 16px 44px rgba(0,0,0,.42);backdrop-filter:blur(14px);color:#e2e8f0;font:12px Inter,system-ui,sans-serif}
+#acp248-panel[hidden]{display:none}#acp248-panel .a248-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #334155}
+#acp248-panel .a248-title{font-weight:800;color:#c7d2fe;letter-spacing:.03em}#acp248-panel .a248-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px}
+#acp248-panel .a248-stat{background:#102137;border:1px solid #334155;border-radius:9px;padding:8px}#acp248-panel small{display:block;color:#94a3b8;font-size:10px}#acp248-panel b{display:block;color:#e0e7ff;font:700 15px ui-monospace,monospace;margin-top:3px}
+#acp248-panel .a248-actions{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 10px}#acp248-panel button,#acp248-toggle{background:#252b57;border:1px solid #6366f1;color:#e0e7ff;border-radius:8px;padding:7px 9px;font-weight:700;font-size:10px}
+#acp248-panel .a248-note{margin:0 10px 10px;padding:9px;border:1px solid #475569;border-radius:8px;color:#cbd5e1;line-height:1.5}
+#acp248-toggle{position:absolute;z-index:24;right:12px;top:12px}@media(max-width:800px){#acp248-panel{right:8px;top:8px;width:min(300px,calc(100% - 16px));max-height:40dvh}#acp248-toggle{right:8px;top:8px}}
+</style>
+<button id="acp248-toggle" type="button" aria-controls="acp248-panel">◈ 3D RAY TRACE</button>
+<section id="acp248-panel" aria-label="Phân tích tia âm học 3D" hidden>
+ <div class="a248-head"><span class="a248-title">3D SOUND RAY · BUILD 24.8</span><button id="a248-close" type="button">✕</button></div>
+ <div class="a248-grid">
+  <div class="a248-stat"><small>TỔNG TIA MÔ PHỎNG</small><b id="a248-rays">—</b></div>
+  <div class="a248-stat"><small>LOA HỢP LỆ</small><b id="a248-speakers">—</b></div>
+  <div class="a248-stat"><small>ĐIỂM PHỦ CHỒNG ≥ 2</small><b id="a248-overlap">—</b></div>
+  <div class="a248-stat"><small>ĐIỂM CHƯA PHỦ</small><b id="a248-uncovered">—</b></div>
+ </div>
+ <div class="a248-actions"><button id="a248-run" type="button">TẠO TIA 3D & PHÂN TÍCH</button><button id="a248-clear" type="button">XÓA TIA</button></div>
+ <p class="a248-note" id="a248-status" role="status">Tia trực quan hóa hướng phát và giao mặt phẳng người nghe. Kết quả chồng phủ là chỉ báo hình học, không phải mô phỏng giao thoa pha.</p>
+</section>
+<script id="acp-build248-ray-engine">
+(function(){
+ 'use strict';
+ const host=document.getElementById('viewport-wrapper'),panel=document.getElementById('acp248-panel'),toggle=document.getElementById('acp248-toggle');
+ if(!host||!panel||!toggle||!window.THREE)return;
+ host.appendChild(toggle);host.appendChild(panel);
+ const $=id=>document.getElementById(id);let rayGroup=null,last=null;
+ function clear(){if(rayGroup&&rayGroup.parent){rayGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});rayGroup.parent.remove(rayGroup)}rayGroup=null}
+ function analyze(){
+  try{
+   clear();
+   if(!Array.isArray(speakers)||!speakers.length)throw Error('Chưa có loa để phân tích.');
+   const valid=speakers.filter(s=>SPEAKER_DB[s.modelKey]&&[s.x,s.y,s.z,s.pan,s.tilt].every(v=>Number.isFinite(Number(v))));
+   if(!valid.length)throw Error('Không có cấu hình loa hợp lệ.');
+   const group=new THREE.Group(),positions=[],colors=[],counts=new Map(),a=archState||{},yPlane=1.2;
+   const palette=[new THREE.Color(0x38bdf8),new THREE.Color(0xa78bfa),new THREE.Color(0x34d399),new THREE.Color(0xfbbf24)];
+   const addLine=(p,q,c)=>{positions.push(p.x,p.y,p.z,q.x,q.y,q.z);for(let i=0;i<2;i++)colors.push(c.r,c.g,c.b)};
+   valid.forEach((s,index)=>{
+    const spec=SPEAKER_DB[s.modelKey],e=new THREE.Euler(THREE.MathUtils.degToRad(s.tilt),THREE.MathUtils.degToRad(s.pan),0,'YXZ'),forward=new THREE.Vector3(0,0,1).applyEuler(e).normalize(),right=new THREE.Vector3(1,0,0).applyEuler(e).normalize(),up=new THREE.Vector3(0,1,0).applyEuler(e).normalize(),origin=new THREE.Vector3(+s.x,+s.y,+s.z),color=palette[index%palette.length];
+    const h=Math.max(5,Math.min(80,+spec.hAngle||60))/2,v=Math.max(5,Math.min(80,+spec.vAngle||40))/2;
+    for(let iy=-1;iy<=1;iy++)for(let ix=-2;ix<=2;ix++){
+     const az=THREE.MathUtils.degToRad(ix*h/2),el=THREE.MathUtils.degToRad(iy*v/2),dir=forward.clone().addScaledVector(right,Math.tan(az)).addScaledVector(up,Math.tan(el)).normalize();
+     const t=(yPlane-origin.y)/dir.y;
+     if(t>0&&Number.isFinite(t)){const hit=origin.clone().addScaledVector(dir,t);addLine(origin,hit,color);const key=Math.round(hit.x/2)+':'+Math.round(hit.z/2);counts.set(key,(counts.get(key)||0)+1)}
+     else addLine(origin,origin.clone().addScaledVector(dir,Math.max(8,+a.naveLength||36)*.7),color);
+    }
+   });
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.68,depthWrite:false}));group.add(lines);
+   const scene=window.scene||window.scene3D||null;if(!scene)throw Error('Không tìm thấy scene 3D đang hoạt động; không thể gắn tia.');
+   scene.add(group);rayGroup=group;
+   const vals=[...counts.values()],overlap=vals.filter(n=>n>=2).length,uncovered=Math.max(0,Math.ceil((+a.naveLength||36)*(+a.naveWidth||18)/4)-counts.size);
+   last={rayCount:valid.length*15,speakerCount:valid.length,overlapBins:overlap,uncoveredEstimate:uncovered,listenerPlaneY:yPlane,method:'15 geometric sample rays per speaker; 2m hit-bin aggregation'};
+   $('a248-rays').textContent=String(last.rayCount);$('a248-speakers').textContent=String(valid.length);$('a248-overlap').textContent=String(overlap);$('a248-uncovered').textContent=String(uncovered);
+   $('a248-status').textContent='Đã vẽ '+last.rayCount+' tia. Chồng phủ tính theo ô gom 2 m; số điểm chưa phủ là ước lượng diện tích, cần kiểm chứng bằng bản đồ SPL.';
+   window.acpRayTrace248={getLatest:()=>JSON.parse(JSON.stringify(last)),clear};return last;
+  }catch(err){$('a248-status').textContent='Lỗi: '+err.message;return null}
+ }
+ toggle.addEventListener('click',()=>{panel.hidden=false;toggle.hidden=true;analyze()});$('a248-close').addEventListener('click',()=>{panel.hidden=true;toggle.hidden=false});$('a248-run').addEventListener('click',analyze);$('a248-clear').addEventListener('click',()=>{clear();last=null;$('a248-status').textContent='Đã xóa tia khỏi cảnh 3D.'});
+ window.acpRayTrace248={analyze,clear,getLatest:()=>last?JSON.parse(JSON.stringify(last)):null,version:'24.8'};
+})();
+</script>
+<!-- /BUILD 24.8 -->
+
 </body>
 </html>
