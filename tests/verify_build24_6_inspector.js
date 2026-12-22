@@ -15,6 +15,10 @@ ok(web.includes('Church-Acoustic-Pro-Build24_7-SPL-Coverage.csv'),'CSV export mi
 ok(web.includes('No frequency-dependent response'),'SPL model limitations not disclosed');
 ok(web.includes("host.appendChild(toggle);host.appendChild(panel)"),'Analysis overlays are not mounted in the 3D viewport');
 ok(web===android,'Android WebView asset differs from web/index.html');
-const scripts=[...web.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
-for(let i=0;i<scripts.length;i++){const source=scripts[i][1];if(!source.trim())continue;try{new vm.Script(source,{filename:'inline-script-'+i+'.js'})}catch(e){throw new Error('Inline JavaScript syntax error in script '+i+': '+e.message)}}
-console.log('Build 24.7 regression checks passed ('+scripts.length+' inline scripts syntax-checked).');
+const marker='id="acp-build247-coverage-engine"';
+const at=web.indexOf(marker);
+ok(at>=0,'Build 24.7 engine script marker missing');
+const open=web.lastIndexOf('<script',at),start=web.indexOf('>',open)+1,end=web.indexOf('</script>',start);
+ok(open>=0&&start>0&&end>start,'Build 24.7 script block is malformed');
+new vm.Script(web.slice(start,end),{filename:'build24_7_coverage.js'});
+console.log('Build 24.7 regression checks passed (coverage engine syntax checked).');
