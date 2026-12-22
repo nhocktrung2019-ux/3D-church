@@ -5,6 +5,11 @@ function ok(v,m){if(!v)throw Error(m)}
 ok(web.includes('acp-build249-optimizer-engine'),'Build 24.9 engine missing');
 ok(web.includes('acp-build250-global-engine'),'Build 25.0 global optimizer engine missing');
 ok(web.includes('acp-build251-delay-engine'),'Build 25.1 delay planner engine missing');
+ok(web.includes('acp-build252-zone-engine'),'Build 25.2 seating-zone engine missing');
+ok(web.includes('window.acpSeatingZones252'),'Build 25.2 public API missing');
+ok(web.includes('PHÂN TÍCH 3 KHU VỰC')&&web.includes('a252-results'),'Build 25.2 zone controls missing');
+ok(web.includes('zoneSpreadDb')&&web.includes('Church-Acoustic-Pro-Build25.2-Seating-Zones.csv'),'Build 25.2 zone metrics/CSV missing');
+ok(web.includes('model:SPEAKER_DB[s.modelKey].model'),'Build 25.1 delay report model label missing');
 ok(web.includes('window.acpDelayPlanner251'),'Build 25.1 public API missing');
 ok(web.includes('DSP DELAY PLANNER')&&web.includes('TÍNH DELAY'),'Build 25.1 controls missing');
 ok(web.includes('a251-results')&&web.includes('a251-maxdelay'),'Build 25.1 results missing');
@@ -28,4 +33,7 @@ const marker250='id="acp-build250-global-engine"',at250=web.indexOf(marker250),o
 ok(open250>=0&&end250>start250,'Build 25.0 script malformed');new vm.Script(web.slice(start250,end250));
 const marker251='id="acp-build251-delay-engine"',at251=web.indexOf(marker251),open251=web.lastIndexOf('<script',at251),start251=web.indexOf('>',open251)+1,end251=web.indexOf('</script>',start251);
 ok(open251>=0&&end251>start251,'Build 25.1 script malformed');new vm.Script(web.slice(start251,end251));
-console.log('Build 25.1 static regression checks passed.');
+console.log('Build 25.2 static regression checks passed.');
+
+const marker252='id="acp-build252-zone-engine"',at252=web.indexOf(marker252),open252=web.lastIndexOf('<script',at252),start252=web.indexOf('>',open252)+1,end252=web.indexOf('</script>',start252);
+ok(open252>=0&&end252>start252,'Build 25.2 script malformed');new vm.Script(web.slice(start252,end252));
