@@ -4160,10 +4160,11 @@ try{make()}catch(e){$('status').textContent=e.message}
  // Match the main 3D cone's local +Z axis and YXZ Euler convention.
  function covers(s,pan,tilt,p){
   const dx=p.x-s.x,dy=1.2-s.y,dz=p.z-s.z;
-  const yaw=rad(pan),pitch=rad(tilt),cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
-  // Inverse YXZ transform: first undo yaw, then undo tilt.
-  const wx=dx*cy-dz*sy, wz=dx*sy+dz*cy;
-  const lx=wx,ly=dy*cx+wz*sx,lz=-dy*sx+wz*cx;
+  // Exact inverse of the same THREE.Euler(tilt, pan, 0, 'YXZ') used by the 3D cone.
+  const hx=rad(tilt)/2,hy=rad(pan)/2,sx=Math.sin(hx),cx=Math.cos(hx),sy=Math.sin(hy),cy=Math.cos(hy);
+  const qx=sx*cy,qy=cx*sy,qz=-sx*sy,qw=cx*cy,ix=-qx,iy=-qy,iz=-qz;
+  const tx=2*(iy*dz-iz*dy),ty=2*(iz*dx-ix*dz),tz=2*(ix*dy-iy*dx);
+  const lx=dx+qw*tx+(iy*tz-iz*ty),ly=dy+qw*ty+(iz*tx-ix*tz),lz=dz+qw*tz+(ix*ty-iy*tx);
   if(lz<=0.05)return false;
   const spec=SPEAKER_DB[s.modelKey],hh=clamp(+spec.hAngle||60,5,160)/2,vh=clamp(+spec.vAngle||40,5,130)/2;
   return Math.abs(lx/lz)<=Math.tan(rad(hh))&&Math.abs(ly/lz)<=Math.tan(rad(vh));
