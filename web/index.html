@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Church Acoustic Pro Build 24.6 — Professional 3D Acoustic Inspector</title>
+    <title>Church Acoustic Pro Build 24.7 — SPL Coverage Simulation</title>
     <!-- Tải Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tải Three.js & OrbitControls -->
@@ -3837,7 +3837,7 @@ try{make()}catch(e){$('status').textContent=e.message}
 </style>
 <button id="acp246-toggle" type="button" aria-controls="acp246-panel" aria-expanded="false">◉ LIVE 3D DATA</button>
 <section id="acp246-panel" aria-label="Bảng giám sát mô phỏng 3D" hidden>
- <div class="a246-head"><span class="a246-title">CHURCH 3D · LIVE INSPECTOR 24.6</span><button id="acp246-close" type="button" aria-label="Đóng bảng giám sát">✕</button></div>
+ <div class="a246-head"><span class="a246-title">CHURCH 3D · LIVE INSPECTOR 24.7</span><button id="acp246-close" type="button" aria-label="Đóng bảng giám sát">✕</button></div>
  <div class="a246-grid">
   <div class="a246-stat"><small>LOA ĐANG BỐ TRÍ</small><b id="a246-speakers">0</b></div>
   <div class="a246-stat"><small>MODEL 3D</small><b id="a246-models">0</b></div>
@@ -3923,6 +3923,7 @@ try{make()}catch(e){$('status').textContent=e.message}
  'use strict';
  const panel=document.getElementById('acp247-panel'),toggle=document.getElementById('acp247-toggle');
  if(!panel||!toggle)return;
+ const host=document.getElementById('viewport-wrapper');if(host){host.style.position='relative';host.appendChild(toggle);host.appendChild(panel);const inspector=document.getElementById('acp246-panel'),inspectorToggle=document.getElementById('acp246-toggle');if(inspector)host.appendChild(inspector);if(inspectorToggle)host.appendChild(inspectorToggle)}
  const $=id=>document.getElementById(id);let latest=null,busy=false;
  function inside(x,z,a){
   const halfW=Number(a.naveWidth)/2,halfL=Number(a.naveLength)/2;
