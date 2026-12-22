@@ -4243,5 +4243,74 @@ try{make()}catch(e){$('status').textContent=e.message}
 </script>
 <!-- /BUILD 25.0 -->
 
+
+<!-- BUILD 25.1 · Geometric arrival-time / DSP delay planner -->
+<style id="acp-build251-delay-style">
+#acp251-toggle{position:absolute;z-index:27;right:12px;bottom:54px;background:#173b32;border:1px solid #10b981;color:#d1fae5;border-radius:8px;padding:8px 10px;font:750 10px Inter,system-ui,sans-serif}
+#acp251-panel{position:absolute;z-index:29;right:12px;bottom:96px;width:min(410px,calc(100% - 24px));max-height:min(68vh,590px);overflow:auto;background:rgba(5,20,25,.98);border:1px solid #10b98180;border-radius:15px;color:#e2e8f0;box-shadow:0 18px 48px #0009;font:12px Inter,system-ui,sans-serif}
+#acp251-panel[hidden]{display:none}#acp251-panel .a251-head{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;border-bottom:1px solid #334155}
+#acp251-panel .a251-body{padding:11px;display:grid;gap:9px}#acp251-panel .a251-title{font-weight:850;color:#6ee7b7}
+#acp251-panel .a251-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#acp251-panel .a251-stat{background:#102b27;border:1px solid #31594e;border-radius:9px;padding:9px}
+#acp251-panel small{display:block;color:#9ca3af;font-size:10px}#acp251-panel b{display:block;margin-top:4px;color:#d1fae5;font:750 15px ui-monospace,monospace}
+#acp251-panel label{display:grid;gap:4px;color:#cbd5e1;font-size:10px}#acp251-panel input{width:100%;box-sizing:border-box;background:#0f2924;color:#e2e8f0;border:1px solid #47665b;border-radius:8px;padding:8px}
+#acp251-panel .a251-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#acp251-panel .a251-actions{display:flex;gap:6px;flex-wrap:wrap}
+#acp251-panel button{background:#145343;border:1px solid #10b981;color:#d1fae5;border-radius:8px;padding:8px 10px;font-weight:750;font-size:10px}
+#acp251-panel button:disabled{opacity:.4}#acp251-panel .a251-note{margin:0;padding:9px;border:1px solid #475569;border-radius:8px;color:#cbd5e1;line-height:1.5}
+#acp251-panel table{width:100%;border-collapse:collapse;font-size:10px}#acp251-panel th,#acp251-panel td{padding:6px 4px;border-bottom:1px solid #334155;text-align:right}#acp251-panel th:first-child,#acp251-panel td:first-child{text-align:left}
+@media(max-width:700px){#acp251-panel{right:8px;bottom:92px;width:min(360px,calc(100% - 16px));max-height:48dvh}#acp251-toggle{right:8px;bottom:52px}}
+</style>
+<button id="acp251-toggle" type="button" aria-controls="acp251-panel">◷ DSP DELAY PLANNER</button>
+<section id="acp251-panel" aria-label="Tính toán delay theo vị trí người nghe" hidden>
+ <div class="a251-head"><span class="a251-title">ARRIVAL TIME & DSP DELAY · 25.1</span><button id="a251-close" type="button">✕</button></div>
+ <div class="a251-body">
+  <div class="a251-fields">
+   <label>NGƯỜI NGHE X (m)<input id="a251-x" type="number" step="0.1" value="0"></label>
+   <label>NGƯỜI NGHE Z (m)<input id="a251-z" type="number" step="0.1" value="0"></label>
+   <label>NHIỆT ĐỘ (°C)<input id="a251-temp" type="number" step="0.5" value="20"></label>
+  </div>
+  <div class="a251-grid">
+   <div class="a251-stat"><small>VẬN TỐC ÂM THANH</small><b id="a251-speed">—</b></div>
+   <div class="a251-stat"><small>ĐƯỜNG ĐI XA NHẤT</small><b id="a251-maxdist">—</b></div>
+   <div class="a251-stat"><small>LOA ĐƯỢC PHÂN TÍCH</small><b id="a251-count">—</b></div>
+   <div class="a251-stat"><small>DELAY LỚN NHẤT</small><b id="a251-maxdelay">—</b></div>
+  </div>
+  <div class="a251-actions"><button id="a251-calc" type="button">TÍNH DELAY</button><button id="a251-export" type="button" disabled>XUẤT CSV</button></div>
+  <div id="a251-results" style="overflow:auto"><p class="a251-note">Nhập tọa độ điểm nghe tham chiếu, sau đó tính thời gian truyền âm từ từng loa đến điểm này.</p></div>
+  <p class="a251-note" id="a251-status" role="status">Đề xuất delay tương đối: loa có đường truyền ngắn hơn được bù trễ để đồng bộ thời điểm đến với loa có đường truyền dài nhất tại điểm tham chiếu.</p>
+  <p class="a251-note">Đây là phép tính hình học, không phải đo impulse response. Chưa bù độ trễ DSP/ampli/loa, crossover, pha, phân cực hoặc phản xạ. Không tự động ghi cấu hình vào CD48/X32. Cần đo kiểm tại nhiều vị trí trước khi áp dụng thực tế.</p>
+ </div>
+</section>
+<script id="acp-build251-delay-engine">
+(function(){
+ 'use strict';
+ const host=document.getElementById('viewport-wrapper'),panel=document.getElementById('acp251-panel'),toggle=document.getElementById('acp251-toggle');
+ if(!host||!panel||!toggle)return;host.append(toggle,panel);
+ const $=id=>document.getElementById(id);let report=null;
+ const num=id=>Number($(id).value);
+ function calculate(){
+  const x=num('a251-x'),z=num('a251-z'),temp=num('a251-temp');
+  if(![x,z,temp].every(Number.isFinite)||temp< -20||temp>60){$('a251-status').textContent='Tọa độ hoặc nhiệt độ không hợp lệ. Nhiệt độ phải trong khoảng -20 đến 60 °C.';return null}
+  const list=Array.isArray(speakers)?speakers.filter(s=>SPEAKER_DB[s.modelKey]&&[s.x,s.y,s.z].every(v=>Number.isFinite(Number(v)))):[];
+  if(!list.length){$('a251-status').textContent='Chưa có loa hợp lệ trong mô hình.';return null}
+  const speed=331.3+0.606*temp,distances=list.map(s=>({id:s.id,model:s.modelKey,x:+s.x,y:+s.y,z:+s.z,distance:Math.hypot(+s.x-x,+s.y-1.2,+s.z-z)}));
+  const maxDistance=Math.max(...distances.map(a=>a.distance));
+  const rows=distances.map(a=>({...a,arrivalMs:a.distance/speed*1000,delayMs:(maxDistance-a.distance)/speed*1000})).sort((a,b)=>a.delayMs-b.delayMs);
+  report={reference:{x,z,listenerHeightM:1.2,temperatureC:temp,speedMps:speed},maxDistanceM:maxDistance,rows};
+  $('a251-speed').textContent=speed.toFixed(2)+' m/s';$('a251-maxdist').textContent=maxDistance.toFixed(2)+' m';$('a251-count').textContent=rows.length;$('a251-maxdelay').textContent=Math.max(...rows.map(r=>r.delayMs)).toFixed(2)+' ms';
+  $('a251-results').innerHTML='<table><thead><tr><th>LOA / ID</th><th>Khoảng cách</th><th>Arrival</th><th>Delay đề xuất</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+String(r.id).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'<br><small>'+String(r.model)+'</small></td><td>'+r.distance.toFixed(2)+' m</td><td>'+r.arrivalMs.toFixed(2)+' ms</td><td><b>'+r.delayMs.toFixed(2)+' ms</b></td></tr>').join('')+'</tbody></table>';
+  $('a251-export').disabled=false;$('a251-status').textContent='Đã tính '+rows.length+' loa tại điểm nghe X='+x+' m, Z='+z+' m. Mốc đồng bộ là đường truyền dài nhất '+maxDistance.toFixed(2)+' m.';
+  return report;
+ }
+ function exportCsv(){
+  if(!report)return;const rows=[['speaker_id','model','distance_m','arrival_ms','recommended_delay_ms'],...report.rows.map(r=>[r.id,r.model,r.distance.toFixed(3),r.arrivalMs.toFixed(3),r.delayMs.toFixed(3)]),[],['reference_x_m',report.reference.x],['reference_z_m',report.reference.z],['listener_height_m',report.reference.listenerHeightM],['temperature_c',report.reference.temperatureC],['sound_speed_m_s',report.reference.speedMps],['reference_path_max_m',report.maxDistanceM]];
+  const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Church-Acoustic-Pro-Build25.1-DSP-Delay-Plan.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ toggle.addEventListener('click',()=>{panel.hidden=false;toggle.hidden=true});$('a251-close').addEventListener('click',()=>{panel.hidden=true;toggle.hidden=false});
+ $('a251-calc').addEventListener('click',calculate);$('a251-export').addEventListener('click',exportCsv);
+ window.acpDelayPlanner251={calculate,getReport:()=>report?JSON.parse(JSON.stringify(report)):null,version:'25.1'};
+})();
+</script>
+<!-- /BUILD 25.1 -->
+
 </body>
 </html>
