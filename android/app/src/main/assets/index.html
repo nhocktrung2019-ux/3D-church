@@ -4033,8 +4033,8 @@ try{make()}catch(e){$('status').textContent=e.message}
     }
    });
    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.68,depthWrite:false}));group.add(lines);
-   const scene=window.scene||window.scene3D||null;if(!scene)throw Error('Không tìm thấy scene 3D đang hoạt động; không thể gắn tia.');
-   scene.add(group);rayGroup=group;
+   const activeScene=typeof scene!=='undefined'?scene:(window.scene||window.scene3D||null);if(!activeScene)throw Error('Không tìm thấy scene 3D đang hoạt động; không thể gắn tia.');
+   activeScene.add(group);rayGroup=group;
    const vals=[...counts.values()],overlap=vals.filter(n=>n>=2).length,uncovered=Math.max(0,Math.ceil((+a.naveLength||36)*(+a.naveWidth||18)/4)-counts.size);
    last={rayCount:valid.length*15,speakerCount:valid.length,overlapBins:overlap,uncoveredEstimate:uncovered,listenerPlaneY:yPlane,method:'15 geometric sample rays per speaker; 2m hit-bin aggregation'};
    $('a248-rays').textContent=String(last.rayCount);$('a248-speakers').textContent=String(valid.length);$('a248-overlap').textContent=String(overlap);$('a248-uncovered').textContent=String(uncovered);
