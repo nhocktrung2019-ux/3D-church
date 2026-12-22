@@ -4048,5 +4048,70 @@ try{make()}catch(e){$('status').textContent=e.message}
 </script>
 <!-- /BUILD 24.8 -->
 
+
+<!-- BUILD 24.9 · Speaker aiming optimizer -->
+<style id="acp-build249-optimizer-style">
+#acp249-panel{position:absolute;z-index:26;left:12px;bottom:12px;width:min(350px,calc(100% - 24px));max-height:min(55vh,460px);overflow:auto;background:rgba(5,15,29,.96);border:1px solid rgba(45,212,191,.42);border-radius:14px;color:#e2e8f0;box-shadow:0 14px 40px #0008;font:12px Inter,system-ui,sans-serif;backdrop-filter:blur(12px)}
+#acp249-panel[hidden]{display:none}#acp249-panel .a249-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #334155}
+#acp249-panel .a249-title{font-weight:800;color:#99f6e4;letter-spacing:.03em}#acp249-panel .a249-body{padding:10px;display:grid;gap:8px}
+#acp249-panel label{display:grid;gap:4px;color:#94a3b8;font-size:10px}#acp249-panel select{width:100%;background:#0f2034;color:#e2e8f0;border:1px solid #475569;border-radius:7px;padding:7px}
+#acp249-panel .a249-metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px}#acp249-panel .a249-stat{padding:8px;background:#102137;border:1px solid #334155;border-radius:8px}#acp249-panel small{display:block;color:#94a3b8;font-size:10px}#acp249-panel b{display:block;margin-top:3px;color:#ccfbf1;font:700 14px ui-monospace,monospace}
+#acp249-panel .a249-actions{display:flex;flex-wrap:wrap;gap:6px}#acp249-panel button,#acp249-toggle{border:1px solid #0f766e;background:#134e4a;color:#ccfbf1;border-radius:8px;padding:7px 9px;font-weight:700;font-size:10px}
+#acp249-panel button:disabled{opacity:.4}#acp249-panel .a249-note{margin:0;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:8px;line-height:1.5}
+#acp249-toggle{position:absolute;z-index:25;left:12px;bottom:12px}@media(max-width:700px){#acp249-panel{left:8px;bottom:8px;width:min(320px,calc(100% - 16px));max-height:42dvh}#acp249-toggle{left:8px;bottom:8px}}
+</style>
+<button id="acp249-toggle" type="button" aria-controls="acp249-panel">◉ SPEAKER OPTIMIZER</button>
+<section id="acp249-panel" aria-label="Tối ưu hướng loa 3D" hidden>
+ <div class="a249-head"><span class="a249-title">SPEAKER AIM OPTIMIZER · 24.9</span><button id="a249-close" type="button">✕</button></div>
+ <div class="a249-body">
+  <label>CHỌN LOA ĐỂ TỐI ƯU<select id="a249-speaker"></select></label>
+  <div class="a249-metrics">
+   <div class="a249-stat"><small>GÓC PAN ĐỀ XUẤT</small><b id="a249-pan">—</b></div>
+   <div class="a249-stat"><small>GÓC TILT ĐỀ XUẤT</small><b id="a249-tilt">—</b></div>
+   <div class="a249-stat"><small>ĐIỂM PHỦ TRƯỚC</small><b id="a249-before">—</b></div>
+   <div class="a249-stat"><small>ĐIỂM PHỦ SAU</small><b id="a249-after">—</b></div>
+  </div>
+  <div class="a249-actions"><button id="a249-optimize" type="button">TÍNH GÓC TỐI ƯU</button><button id="a249-apply" type="button" disabled>ÁP DỤNG PAN / TILT</button></div>
+  <p class="a249-note" id="a249-status" role="status">Tối ưu góc hướng trên lưới người nghe, giữ nguyên vị trí và Gain. Chỉ áp dụng khi người vận hành xác nhận.</p>
+ </div>
+</section>
+<script id="acp-build249-optimizer-engine">
+(function(){
+ 'use strict';
+ const host=document.getElementById('viewport-wrapper'),panel=document.getElementById('acp249-panel'),toggle=document.getElementById('acp249-toggle');if(!host||!panel||!toggle)return;
+ host.append(toggle,panel);const $=id=>document.getElementById(id);let proposal=null;
+ const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+ function room(){return {w:Math.max(4,Number(archState?.naveWidth)||18),l:Math.max(6,Number(archState?.naveLength)||36)}}
+ function inside(spk,pan,tilt,x,z){
+  const dx=x-spk.x,dz=z-spk.z,dy=1.2-spk.y,horiz=Math.hypot(dx,dz);if(horiz<.1)return false;
+  let bearing=deg(Math.atan2(dx,dz)),elev=deg(Math.atan2(dy,horiz)),da=Math.abs(((bearing-pan+540)%360)-180),dv=Math.abs(elev+tilt);
+  const spec=SPEAKER_DB[spk.modelKey];return da<=Math.max(5,+spec.hAngle||60)/2&&dv<=Math.max(5,+spec.vAngle||40)/2;
+ }
+ function points(){const r=room(),p=[];for(let z=-r.l/2+1;z<=r.l/2-1;z+=2)for(let x=-r.w/2+1;x<=r.w/2-1;x+=2)p.push([x,z]);return p}
+ function coverage(spk,pan,tilt,pts){return pts.reduce((n,p)=>n+(inside(spk,pan,tilt,p[0],p[1])?1:0),0)}
+ function fillSelect(){const sel=$('a249-speaker'),old=sel.value;sel.innerHTML='';(Array.isArray(speakers)?speakers:[]).forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name||s.id;sel.append(o)});if([...sel.options].some(o=>o.value===old))sel.value=old}
+ function optimize(){
+  try{
+   fillSelect();const spk=speakers.find(s=>s.id===$('a249-speaker').value);if(!spk)throw Error('Chưa có loa hợp lệ để tối ưu.');
+   const pts=points(),before=coverage(spk,+spk.pan||0,+spk.tilt||0,pts);let best={pan:+spk.pan||0,tilt:+spk.tilt||0,score:before};
+   const basePan=best.pan,baseTilt=best.tilt;
+   for(let dp=-45;dp<=45;dp+=3)for(let dt=-24;dt<=24;dt+=2){const pan=basePan+dp,tilt=Math.max(-80,Math.min(45,baseTilt+dt)),score=coverage(spk,pan,tilt,pts);if(score>best.score||(score===best.score&&Math.abs(dp)+Math.abs(dt)<Math.abs(best.pan-basePan)+Math.abs(best.tilt-baseTilt)))best={pan,tilt,score}}
+   proposal={id:spk.id,pan:+best.pan.toFixed(1),tilt:+best.tilt.toFixed(1),before,after:best.score,gridPoints:pts.length,method:'2m listener grid; rectangular nominal beamwidth; no SPL/phase/room model'};
+   $('a249-pan').textContent=proposal.pan+'°';$('a249-tilt').textContent=proposal.tilt+'°';$('a249-before').textContent=before+'/'+pts.length;$('a249-after').textContent=best.score+'/'+pts.length;$('a249-apply').disabled=false;
+   $('a249-status').textContent='Đề xuất tăng '+(best.score-before)+' điểm lưới so với hướng hiện tại. Kết quả là tối ưu hình học, không phải tối ưu SPL/âm học đầy đủ.';return proposal;
+  }catch(e){proposal=null;$('a249-apply').disabled=true;$('a249-status').textContent='Không thể tối ưu: '+e.message;return null}
+ }
+ function apply(){
+  if(!proposal)return;const s=speakers.find(x=>x.id===proposal.id);if(!s)return;
+  s.pan=proposal.pan;s.tilt=proposal.tilt;if(typeof syncPartnerFromSource==='function')syncPartnerFromSource(s);
+  if(typeof rebuildSpeakers3D==='function')rebuildSpeakers3D();if(typeof updateSpeakerListUI==='function')updateSpeakerListUI();if(typeof selectSpeaker==='function')selectSpeaker(s.id);
+  $('a249-status').textContent='Đã áp dụng Pan/Tilt cho '+(s.name||s.id)+'. Vị trí và Gain được giữ nguyên.';proposal=null;$('a249-apply').disabled=true;
+ }
+ toggle.addEventListener('click',()=>{fillSelect();panel.hidden=false;toggle.hidden=true});$('a249-close').addEventListener('click',()=>{panel.hidden=true;toggle.hidden=false});$('a249-optimize').addEventListener('click',optimize);$('a249-apply').addEventListener('click',apply);$('a249-speaker').addEventListener('change',()=>{proposal=null;$('a249-apply').disabled=true});
+ window.acpSpeakerOptimizer249={optimize,apply,getProposal:()=>proposal?JSON.parse(JSON.stringify(proposal)):null,version:'24.9'};
+})();
+</script>
+<!-- /BUILD 24.9 -->
+
 </body>
 </html>
