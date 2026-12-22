@@ -4160,10 +4160,10 @@ try{make()}catch(e){$('status').textContent=e.message}
  // Match the main 3D cone's local +Z axis and YXZ Euler convention.
  function covers(s,pan,tilt,p){
   const dx=p.x-s.x,dy=1.2-s.y,dz=p.z-s.z;
-  const yaw=rad(-pan),pitch=rad(-tilt),cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
-  // Inverse of R_y(yaw) * R_x(pitch), equivalent to applying inverse Euler to world ray.
+  const yaw=rad(pan),pitch=rad(tilt),cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
+  // Inverse YXZ transform: first undo yaw, then undo tilt.
   const wx=dx*cy-dz*sy, wz=dx*sy+dz*cy;
-  const lx=wx,ly=dy*cx-wz*sx,lz=dy*sx+wz*cx;
+  const lx=wx,ly=dy*cx+wz*sx,lz=-dy*sx+wz*cx;
   if(lz<=0.05)return false;
   const spec=SPEAKER_DB[s.modelKey],hh=clamp(+spec.hAngle||60,5,160)/2,vh=clamp(+spec.vAngle||40,5,130)/2;
   return Math.abs(lx/lz)<=Math.tan(rad(hh))&&Math.abs(ly/lz)<=Math.tan(rad(vh));
@@ -4182,16 +4182,23 @@ try{make()}catch(e){$('status').textContent=e.message}
    const step=+$('a250-spacing').value||2,grid=makeGrid(step);if(!grid.length)throw Error('Không tạo được lưới người nghe.');
    const working=base.map(s=>({...s})),before=evaluate(working,grid);
    // Coordinate descent: optimize each loudspeaker against the current full-system result.
-   let changed=0;
+   let changed=0;const processed=new Set();
    for(let pass=0;pass<2;pass++){
+    processed.clear();
     for(let i=0;i<working.length;i++){
-     const s=working[i],oldPan=+s.pan||0,oldTilt=+s.tilt||0;let best={pan:oldPan,tilt:oldTilt,score:evaluate(working,grid).score};
+     const s=working[i];if(processed.has(s.id))continue;
+     const partner=s.syncEnabled&&s.pairId?working.find(q=>q.id!==s.id&&q.pairId===s.pairId):null;
+     const oldPan=+s.pan||0,oldTilt=+s.tilt||0,oldPartner=partner?{pan:+partner.pan||0,tilt:+partner.tilt||0}:null;
+     let best={pan:oldPan,tilt:oldTilt,score:evaluate(working,grid).score};
      for(let dp=-36;dp<=36;dp+=3)for(let dt=-18;dt<=18;dt+=3){
       const pan=clamp(oldPan+dp,-180,180),tilt=clamp(oldTilt+dt,-80,45);s.pan=pan;s.tilt=tilt;
+      if(partner){partner.pan=-pan;partner.tilt=tilt}
       const score=evaluate(working,grid).score;
       if(score>best.score+1e-7)best={pan,tilt,score};
      }
-     s.pan=best.pan;s.tilt=best.tilt;if(best.pan!==oldPan||best.tilt!==oldTilt)changed++;
+     s.pan=best.pan;s.tilt=best.tilt;if(partner){partner.pan=-best.pan;partner.tilt=best.tilt;processed.add(partner.id)}
+     if(best.pan!==oldPan||best.tilt!==oldTilt)changed++;
+     processed.add(s.id);
     }
    }
    const after=evaluate(working,grid);
@@ -4209,7 +4216,7 @@ try{make()}catch(e){$('status').textContent=e.message}
   if(!proposal)return;const current=validSpeakers(),byId=new Map(current.map(s=>[s.id,s]));
   if(proposal.angles.some(a=>!byId.has(a.id))){$('a250-status').textContent='Danh sách loa đã thay đổi; hãy chạy tối ưu lại.';return}
   undoSnapshot=cloneAngles(current);
-  proposal.angles.forEach(a=>{const s=byId.get(a.id);s.pan=a.pan;s.tilt=a.tilt;if(s.syncEnabled&&typeof syncPartnerFromSource==='function')syncPartnerFromSource(s)});
+  proposal.angles.forEach(a=>{const s=byId.get(a.id);s.pan=a.pan;s.tilt=a.tilt});
   if(typeof rebuildSpeakers3D==='function')rebuildSpeakers3D();if(typeof updateSpeakerListUI==='function')updateSpeakerListUI();
   $('a250-undo').disabled=false;$('a250-apply').disabled=true;$('a250-status').textContent='Đã áp dụng Pan/Tilt cho '+proposal.angles.length+' loa; vị trí và Gain giữ nguyên. Có thể Hoàn tác.';
   proposal=null;
