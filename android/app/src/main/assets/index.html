@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Church Acoustic Pro Build 24.6 — Professional 3D Acoustic Inspector</title>
+    <title>Church Acoustic Pro Build 24.7 — SPL Coverage Simulation</title>
     <!-- Tải Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tải Three.js & OrbitControls -->
@@ -3837,7 +3837,7 @@ try{make()}catch(e){$('status').textContent=e.message}
 </style>
 <button id="acp246-toggle" type="button" aria-controls="acp246-panel" aria-expanded="false">◉ LIVE 3D DATA</button>
 <section id="acp246-panel" aria-label="Bảng giám sát mô phỏng 3D" hidden>
- <div class="a246-head"><span class="a246-title">CHURCH 3D · LIVE INSPECTOR 24.6</span><button id="acp246-close" type="button" aria-label="Đóng bảng giám sát">✕</button></div>
+ <div class="a246-head"><span class="a246-title">CHURCH 3D · LIVE INSPECTOR 24.7</span><button id="acp246-close" type="button" aria-label="Đóng bảng giám sát">✕</button></div>
  <div class="a246-grid">
   <div class="a246-stat"><small>LOA ĐANG BỐ TRÍ</small><b id="a246-speakers">0</b></div>
   <div class="a246-stat"><small>MODEL 3D</small><b id="a246-models">0</b></div>
@@ -3884,6 +3884,103 @@ try{make()}catch(e){$('status').textContent=e.message}
 })();
 </script>
 <!-- /BUILD 24.6 -->
+
+
+<!-- BUILD 24.7 · Listener-plane SPL coverage analytics -->
+<style id="acp-build247-coverage-style">
+#acp247-panel{position:absolute;z-index:22;left:12px;bottom:12px;width:min(340px,calc(100% - 24px));max-height:min(56vh,480px);overflow:auto;background:rgba(5,15,29,.94);border:1px solid rgba(45,212,191,.34);border-radius:14px;box-shadow:0 16px 44px rgba(0,0,0,.4);backdrop-filter:blur(14px);color:#e2e8f0;font:12px Inter,system-ui,sans-serif}
+#acp247-panel[hidden]{display:none}#acp247-panel .a247-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(71,85,105,.55);gap:8px}
+#acp247-panel .a247-title{font-weight:800;color:#99f6e4;letter-spacing:.03em}#acp247-panel .a247-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+#acp247-panel label{display:block;color:#94a3b8;font-size:10px}#acp247-panel select{display:block;width:100%;margin-top:4px;background:#0f1d30;border:1px solid #334155;border-radius:7px;padding:7px;color:#e2e8f0;font-size:11px}
+#acp247-panel .a247-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 10px 10px}
+#acp247-panel .a247-stat{background:rgba(15,31,50,.88);border:1px solid rgba(71,85,105,.55);border-radius:9px;padding:8px;min-width:0}
+#acp247-panel .a247-stat small{display:block;color:#94a3b8;font-size:10px;margin-bottom:4px}#acp247-panel .a247-stat b{display:block;color:#ccfbf1;font:700 15px ui-monospace,monospace;overflow-wrap:anywhere}
+#acp247-panel .a247-status{margin:0 10px 9px;padding:9px;background:#102337;border:1px solid #28536a;border-radius:8px;color:#cbd5e1;line-height:1.5}
+#acp247-panel .a247-actions{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 10px}
+#acp247-panel button,#acp247-toggle{border:1px solid #31546a;background:#103047;color:#ccfbf1;border-radius:8px;padding:7px 9px;font-weight:700;font-size:10px}
+#acp247-panel button:focus-visible,#acp247-toggle:focus-visible{outline:2px solid #5eead4;outline-offset:2px}
+#acp247-toggle{position:absolute;z-index:21;left:12px;bottom:12px;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+@media(max-width:800px){#acp247-panel{left:8px;bottom:8px;width:min(310px,calc(100% - 16px));max-height:44dvh}#acp247-toggle{left:8px;bottom:8px}}
+</style>
+<button id="acp247-toggle" type="button" aria-controls="acp247-panel" aria-expanded="false">◉ SPL COVERAGE</button>
+<section id="acp247-panel" aria-label="Phân tích độ phủ SPL tại mặt phẳng người nghe" hidden>
+ <div class="a247-head"><span class="a247-title">ACOUSTIC COVERAGE · BUILD 24.7</span><button id="acp247-close" type="button">✕</button></div>
+ <div class="a247-controls">
+  <label>Bước lấy mẫu mặt bằng<select id="a247-spacing"><option value="1">1.0 m · Chi tiết</option><option value="1.5" selected>1.5 m · Cân bằng</option><option value="2">2.0 m · Nhanh</option><option value="2.5">2.5 m · Rất nhanh</option></select></label>
+  <label>Ngưỡng phủ mục tiêu<select id="a247-threshold"><option value="70">70 dB</option><option value="75" selected>75 dB</option><option value="80">80 dB</option><option value="85">85 dB</option></select></label>
+ </div>
+ <div class="a247-grid">
+  <div class="a247-stat"><small>SPL TRUNG BÌNH</small><b id="a247-avg">—</b></div>
+  <div class="a247-stat"><small>MIN / MAX</small><b id="a247-range">—</b></div>
+  <div class="a247-stat"><small>ĐỘ PHỦ ĐẠT NGƯỠNG</small><b id="a247-coverage">—</b></div>
+  <div class="a247-stat"><small>ĐỘ CHÊNH P90–P10</small><b id="a247-spread">—</b></div>
+ </div>
+ <div class="a247-status" id="a247-status" role="status" aria-live="polite">Chạy phân tích để lấy mẫu mặt phẳng tai người nghe (Y = 1,2 m).</div>
+ <div class="a247-actions"><button id="a247-run" type="button">CHẠY PHÂN TÍCH</button><button id="a247-export" type="button" disabled>XUẤT CSV</button></div>
+</section>
+<script id="acp-build247-coverage-engine">
+(function(){
+ 'use strict';
+ const panel=document.getElementById('acp247-panel'),toggle=document.getElementById('acp247-toggle');
+ if(!panel||!toggle)return;
+ const host=document.getElementById('viewport-wrapper');if(host){host.style.position='relative';host.appendChild(toggle);host.appendChild(panel);const inspector=document.getElementById('acp246-panel'),inspectorToggle=document.getElementById('acp246-toggle');if(inspector)host.appendChild(inspector);if(inspectorToggle)host.appendChild(inspectorToggle)}
+ const $=id=>document.getElementById(id);let latest=null,busy=false;
+ function inside(x,z,a){
+  const halfW=Number(a.naveWidth)/2,halfL=Number(a.naveLength)/2;
+  const main=Math.abs(x)<=halfW;
+  const wing=!!a.hasWings&&Math.abs(z-(-halfL+Number(a.wingWidth)/2+1))<=Number(a.wingWidth)/2;
+  return main||wing;
+ }
+ function analyze(){
+  if(busy)return null;busy=true;
+  try{
+   if(!Array.isArray(speakers)||!speakers.length)throw Error('Chưa có loa trong mô hình. Hãy thêm loa trước khi phân tích.');
+   if(!window.THREE)throw Error('Three.js chưa sẵn sàng.');
+   const a=archState,spacing=Number($('a247-spacing').value),threshold=Number($('a247-threshold').value);
+   const active=speakers.filter(s=>SPEAKER_DB[s.modelKey]&&[s.x,s.y,s.z,s.pan,s.tilt,s.gain].every(v=>Number.isFinite(Number(v))));
+   if(!active.length)throw Error('Không có loa hợp lệ để tính toán.');
+   const models=active.map(spk=>{
+    const spec=SPEAKER_DB[spk.modelKey],euler=new THREE.Euler(THREE.MathUtils.degToRad(spk.tilt),THREE.MathUtils.degToRad(spk.pan),0,'YXZ');
+    return{spk,spec,forward:new THREE.Vector3(0,0,1).applyEuler(euler).normalize(),right:new THREE.Vector3(1,0,0).applyEuler(euler).normalize(),up:new THREE.Vector3(0,1,0).applyEuler(euler).normalize(),base:spec.sensitivity+16+spk.gain};
+   });
+   const span=Number(a.naveWidth)+(a.hasWings?2*Number(a.wingDepth):0),zMin=-Number(a.naveLength)/2-Number(a.sanctuaryDepth),zMax=Number(a.naveLength)/2;
+   const points=[],v=new THREE.Vector3();
+   for(let z=zMin;z<=zMax+spacing*.25;z+=spacing)for(let x=-span/2;x<=span/2+spacing*.25;x+=spacing){
+    if(!inside(x,z,a))continue;
+    let energy=0;
+    for(const m of models){
+     v.set(x-m.spk.x,1.2-m.spk.y,z-m.spk.z);const dist=Math.max(1,v.length());v.divideScalar(dist);
+     const f=v.dot(m.forward);if(f<=-.2)continue;
+     const lx=v.dot(m.right),ly=v.dot(m.up),lz=Math.max(.05,f);
+     const ah=THREE.MathUtils.radToDeg(Math.atan2(Math.abs(lx),lz)),av=THREE.MathUtils.radToDeg(Math.atan2(Math.abs(ly),lz));
+     const loss=Math.min(28,6*Math.pow(ah/(m.spec.hAngle/2),2)+6*Math.pow(av/(m.spec.vAngle/2),2));
+     const spl=m.base-18*Math.log10(dist)-loss;
+     if(spl>45)energy+=Math.pow(10,spl/10);
+    }
+    const spl=energy>0?10*Math.log10(energy):55;
+    points.push({x:+x.toFixed(3),z:+z.toFixed(3),spl:+spl.toFixed(2)});
+   }
+   if(!points.length)throw Error('Không có điểm lấy mẫu trong phạm vi phòng.');
+   const values=points.map(p=>p.spl).sort((x,y)=>x-y),sum=values.reduce((x,y)=>x+y,0),percentile=p=>values[Math.min(values.length-1,Math.floor((values.length-1)*p))],min=values[0],max=values[values.length-1],covered=values.filter(x=>x>=threshold).length;
+   latest={schema:'acp.listener-plane-spl-analysis',version:'24.7',createdAt:new Date().toISOString(),listenerPlaneHeightM:1.2,thresholdDb:threshold,sampleSpacingM:spacing,activeSpeakerCount:models.length,sampleCount:points.length,summary:{averageDb:+(sum/values.length).toFixed(2),minimumDb:+min.toFixed(2),maximumDb:+max.toFixed(2),p10Db:+percentile(.1).toFixed(2),p50Db:+percentile(.5).toFixed(2),p90Db:+percentile(.9).toFixed(2),coveragePercent:+(covered/values.length*100).toFixed(2)},points,modelAssumptions:['Uses the same simplified directional attenuation and distance law as the existing Build 24.x heatmap.','Base level assumes sensitivity + 16 dB (the existing nominal 40 W assumption) plus user Gain.','No frequency-dependent response, phase interference, room reflections, air absorption, limiter, DSP, amplifier headroom or measured calibration is modeled.','This is a comparative planning estimate, not a certified SPL prediction or safety exposure assessment.']};
+   $('a247-avg').textContent=latest.summary.averageDb.toFixed(1)+' dB';$('a247-range').textContent=min.toFixed(0)+' / '+max.toFixed(0)+' dB';$('a247-coverage').textContent=latest.summary.coveragePercent.toFixed(1)+'%';$('a247-spread').textContent=(latest.summary.p90Db-latest.summary.p10Db).toFixed(1)+' dB';
+   $('a247-status').textContent='Đã lấy '+points.length+' điểm tại Y = 1,20 m · '+models.length+' loa hợp lệ. Mô hình ước tính đơn giản, chưa tính phản xạ/phân tần/pha hoặc hiệu chuẩn.';
+   $('a247-export').disabled=false;return latest;
+  }catch(e){latest=null;$('a247-status').textContent='Không thể phân tích: '+e.message;$('a247-export').disabled=true;return null}
+  finally{busy=false}
+ }
+ toggle.addEventListener('click',()=>{panel.hidden=false;toggle.hidden=true;toggle.setAttribute('aria-expanded','true')});
+ $('a247-close').addEventListener('click',()=>{panel.hidden=true;toggle.hidden=false;toggle.setAttribute('aria-expanded','false')});
+ $('a247-run').addEventListener('click',analyze);
+ $('a247-spacing').addEventListener('change',()=>{if(latest)analyze()});$('a247-threshold').addEventListener('change',()=>{if(latest)analyze()});
+ $('a247-export').addEventListener('click',()=>{
+  if(!latest)return;const rows=[['x_m','z_m','listener_y_m','estimated_spl_db','threshold_db','meets_threshold'],...latest.points.map(p=>[p.x,p.z,latest.listenerPlaneHeightM,p.spl,latest.thresholdDb,p.spl>=latest.thresholdDb])];
+  const csv=rows.map(r=>r.join(',')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Church-Acoustic-Pro-Build24_7-SPL-Coverage.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);
+ });
+ window.acpCoverage247={analyze,getLatest:()=>latest?JSON.parse(JSON.stringify(latest)):null,version:'24.7'};
+})();
+</script>
+<!-- /BUILD 24.7 -->
 
 </body>
 </html>
