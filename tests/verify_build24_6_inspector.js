@@ -4,6 +4,12 @@ const web=fs.readFileSync('web/index.html','utf8'),android=fs.readFileSync('andr
 function ok(v,m){if(!v)throw Error(m)}
 ok(web.includes('acp-build249-optimizer-engine'),'Build 24.9 engine missing');
 ok(web.includes('acp-build250-global-engine'),'Build 25.0 global optimizer engine missing');
+ok(web.includes('acp-build251-delay-engine'),'Build 25.1 delay planner engine missing');
+ok(web.includes('window.acpDelayPlanner251'),'Build 25.1 public API missing');
+ok(web.includes('DSP DELAY PLANNER')&&web.includes('TÍNH DELAY'),'Build 25.1 controls missing');
+ok(web.includes('a251-results')&&web.includes('a251-maxdelay'),'Build 25.1 results missing');
+ok(web.includes('331.3+0.606*temp'),'Temperature-dependent sound speed missing');
+ok(web.includes('recommended_delay_ms'),'Delay CSV export missing');
 ok(web.includes('window.acpGlobalOptimizer250'),'Build 25.0 public API missing');
 ok(web.includes('CHẠY TỐI ƯU TOÀN HỆ THỐNG')&&web.includes('ÁP DỤNG TẤT CẢ'),'Global optimizer controls missing');
 ok(web.includes('a250-before')&&web.includes('a250-after')&&web.includes('a250-overlap')&&web.includes('a250-uncovered'),'Global coverage metrics missing');
@@ -20,4 +26,6 @@ const marker='id="acp-build249-optimizer-engine"',at=web.indexOf(marker),open=we
 ok(open>=0&&end>start,'Optimizer script malformed');new vm.Script(web.slice(start,end));
 const marker250='id="acp-build250-global-engine"',at250=web.indexOf(marker250),open250=web.lastIndexOf('<script',at250),start250=web.indexOf('>',open250)+1,end250=web.indexOf('</script>',start250);
 ok(open250>=0&&end250>start250,'Build 25.0 script malformed');new vm.Script(web.slice(start250,end250));
-console.log('Build 25.0 static regression checks passed.');
+const marker251='id="acp-build251-delay-engine"',at251=web.indexOf(marker251),open251=web.lastIndexOf('<script',at251),start251=web.indexOf('>',open251)+1,end251=web.indexOf('</script>',start251);
+ok(open251>=0&&end251>start251,'Build 25.1 script malformed');new vm.Script(web.slice(start251,end251));
+console.log('Build 25.1 static regression checks passed.');
