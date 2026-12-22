@@ -3,6 +3,13 @@ const fs=require('fs'),vm=require('vm');
 const web=fs.readFileSync('web/index.html','utf8'),android=fs.readFileSync('android/app/src/main/assets/index.html','utf8');
 function ok(v,m){if(!v)throw Error(m)}
 ok(web.includes('acp-build249-optimizer-engine'),'Build 24.9 engine missing');
+ok(web.includes('acp-build250-global-engine'),'Build 25.0 global optimizer engine missing');
+ok(web.includes('window.acpGlobalOptimizer250'),'Build 25.0 public API missing');
+ok(web.includes('CHẠY TỐI ƯU TOÀN HỆ THỐNG')&&web.includes('ÁP DỤNG TẤT CẢ'),'Global optimizer controls missing');
+ok(web.includes('a250-before')&&web.includes('a250-after')&&web.includes('a250-overlap')&&web.includes('a250-uncovered'),'Global coverage metrics missing');
+ok(web.includes('a250-undo')&&web.includes('a250-export'),'Undo and CSV export controls missing');
+ok(web.includes('coordinate descent')&&web.includes('syncEnabled'),'Global optimizer or paired speaker handling missing');
+ok(web.includes('listener plane Y=1.2m'),'Listener plane definition missing');
 ok(web.includes('window.acpSpeakerOptimizer249'),'Optimizer API missing');
 ok(web.includes('TÍNH GÓC TỐI ƯU')&&web.includes('ÁP DỤNG PAN / TILT'),'Optimizer controls missing');
 ok(web.includes('a249-before')&&web.includes('a249-after'),'Before/after coverage metrics missing');
@@ -11,4 +18,6 @@ ok(web.includes('"JBL_CBT70J"')&&web.includes('"JBL_CBT50"'),'CBT library missin
 ok(web===android,'Android asset differs from web');
 const marker='id="acp-build249-optimizer-engine"',at=web.indexOf(marker),open=web.lastIndexOf('<script',at),start=web.indexOf('>',open)+1,end=web.indexOf('</script>',start);
 ok(open>=0&&end>start,'Optimizer script malformed');new vm.Script(web.slice(start,end));
-console.log('Build 24.9 static regression checks passed.');
+const marker250='id="acp-build250-global-engine"',at250=web.indexOf(marker250),open250=web.lastIndexOf('<script',at250),start250=web.indexOf('>',open250)+1,end250=web.indexOf('</script>',start250);
+ok(open250>=0&&end250>start250,'Build 25.0 script malformed');new vm.Script(web.slice(start250,end250));
+console.log('Build 25.0 static regression checks passed.');
