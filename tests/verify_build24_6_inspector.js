@@ -51,3 +51,10 @@ ok(web.includes('Sabine')&&web.includes('Eyring')&&web.includes('a254-results'),
 ok(web.includes('Church-Acoustic-Pro-Build25.4-RT60.csv'),'Build 25.4 CSV export missing');
 const marker254='id="acp-build254-rt60-engine"',at254=web.indexOf(marker254),open254=web.lastIndexOf('<script',at254),start254=web.indexOf('>',open254)+1,end254=web.indexOf('</script>',start254);
 ok(open254>=0&&end254>start254,'Build 25.4 script malformed');new vm.Script(web.slice(start254,end254));
+
+ok(web.includes('acp-build255-treatment-engine'),'Build 25.5 acoustic treatment engine missing');
+ok(web.includes('window.acpAcousticTreatment255'),'Build 25.5 public API missing');
+ok(web.includes('a255-ceiling-coverage')&&web.includes('a255-side-coverage')&&web.includes('a255-end-coverage'),'Build 25.5 treatment coverage controls missing');
+ok(web.includes('Church-Acoustic-Pro-Build25.5-Acoustic-Treatment.csv'),'Build 25.5 CSV export missing');
+const marker255='id="acp-build255-treatment-engine"',at255=web.indexOf(marker255),open255=web.lastIndexOf('<script',at255),start255=web.indexOf('>',open255)+1,end255=web.indexOf('</script>',start255);
+ok(open255>=0&&end255>start255,'Build 25.5 script malformed');new vm.Script(web.slice(start255,end255));
