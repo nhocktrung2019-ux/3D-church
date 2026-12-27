@@ -4648,5 +4648,56 @@ window.acpIntegratedAcoustic256={sync,getReport:()=>snapshot?JSON.parse(JSON.str
 </script>
 <!-- /BUILD 25.6 -->
 
+
+<!-- BUILD 25.7 · Spatial acoustic coverage map -->
+<style id="acp-build257-spatial-style">
+#acp257-toggle{position:absolute;z-index:32;right:12px;bottom:140px;background:#312e81;border:1px solid #a5b4fc;color:#e0e7ff;border-radius:8px;padding:8px 10px;font:750 10px Inter,system-ui,sans-serif}
+#acp257-panel{position:absolute;z-index:40;left:12px;top:76px;width:min(520px,calc(100% - 24px));max-height:calc(100% - 100px);overflow:auto;background:rgba(5,16,32,.98);border:1px solid #818cf880;border-radius:14px;color:#e2e8f0;padding:12px;box-shadow:0 18px 50px #0009;font:12px Inter,system-ui,sans-serif}
+#acp257-panel[hidden],#acp257-toggle[hidden]{display:none!important}#acp257-panel button{background:#312e81;border:1px solid #818cf8;color:#eef2ff;border-radius:7px;padding:7px 10px;font-weight:700}#acp257-panel input,#acp257-panel select{background:#0f172a;border:1px solid #475569;color:#e2e8f0;border-radius:6px;padding:5px;max-width:100%}#acp257-canvas{display:block;width:100%;height:auto;background:#0b1220;border:1px solid #334155;border-radius:9px;touch-action:pan-y}#acp257-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}#acp257-stats>div{background:#111c30;border:1px solid #334155;border-radius:8px;padding:8px}#acp257-stats b{display:block;font-size:16px;color:#c7d2fe}#acp257-panel .muted{color:#94a3b8;font-size:10px}
+</style>
+<button id="acp257-toggle" aria-expanded="false">BẢN ĐỒ ÂM HỌC 25.7</button>
+<section id="acp257-panel" hidden aria-label="Bản đồ phân bố âm học">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px;color:#c7d2fe">SPATIAL ACOUSTIC MAP · 25.7</b><button id="a257-close">Đóng</button></div>
+ <p class="muted">Bản đồ mặt bằng tai người nghe · mô hình suy hao hình học gần đúng · không thay thế đo kiểm hiện trường.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><label>Độ phân giải <select id="a257-grid"><option value="1">1 m</option><option value="1.5" selected>1.5 m</option><option value="2">2 m</option><option value="2.5">2.5 m</option></select></label><label>Ngưỡng <select id="a257-threshold"><option>70</option><option selected>75</option><option>80</option><option>85</option></select> dB</label><label><input id="a257-treatment" type="checkbox" checked> Vùng gợi ý tiêu âm</label></div>
+ <canvas id="acp257-canvas" width="720" height="440" aria-label="Heatmap SPL và vùng tiêu âm"></canvas>
+ <div id="acp257-stats"><div><span class="muted">Điểm lưới</span><b id="a257-points">—</b></div><div><span class="muted">Đạt ngưỡng</span><b id="a257-coverage">—</b></div><div><span class="muted">Loa đang tính</span><b id="a257-speakers">—</b></div></div>
+ <div class="muted">Chú giải: vùng nóng = SPL ước tính cao; vùng lạnh = SPL thấp. Viền gạch chéo chỉ là khu vực gợi ý khảo sát tiêu âm (tường/cuối nhà), không phải kết quả RT60.</div>
+ <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button id="a257-refresh">Cập nhật từ mô hình 3D</button><button id="a257-export">Xuất CSV điểm lưới</button></div>
+ <p id="a257-note" class="muted" aria-live="polite"></p>
+</section>
+
+<!-- BUILD 25.7 -->
+<script id="acp-build257-spatial-engine">
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);let latest=null;
+ function calculate(){
+  const width=Number(window.archState?.naveWidth)||18,length=Number(window.archState?.naveLength)||36;
+  const list=Array.isArray(window.speakers)?window.speakers:[];
+  const valid=list.filter(s=>Number.isFinite(+s.x)&&Number.isFinite(+s.z)&&window.SPEAKER_DB?.[s.modelKey]);
+  const step=Number($('a257-grid').value)||1.5,threshold=Number($('a257-threshold').value)||75,rows=[];
+  let sum=0,min=Infinity,max=-Infinity,covered=0;
+  for(let z=-length/2+step/2;z<length/2;z+=step){for(let x=-width/2+step/2;x<width/2;x+=step){
+   let energy=0;
+   for(const s of valid){const dx=x-s.x,dz=z-s.z,dist=Math.max(1,Math.hypot(dx,1.2-s.y,dz));const az=Math.atan2(dx,dz)*180/Math.PI-(+s.pan||0);const spec=window.SPEAKER_DB[s.modelKey];const half=Math.max(1,(+spec.hAngle||120)/2);const off=Math.abs(((az+540)%360)-180);const direct=off<=half?0:-Math.min(18,((off-half)/Math.max(1,half))*18);const spl=(+spec.sensitivity||90)+(+s.gain||0)-20*Math.log10(dist)+direct;energy+=Math.pow(10,spl/10);}
+   const db=valid.length?10*Math.log10(Math.max(1e-12,energy)):-100;rows.push({x:+x.toFixed(2),z:+z.toFixed(2),spl:+db.toFixed(2)});if(valid.length){sum+=db;min=Math.min(min,db);max=Math.max(max,db);if(db>=threshold)covered++;}
+  }}
+  latest={version:'25.7',width,length,step,threshold,speakerCount:valid.length,points:rows.length,coveragePercent:rows.length&&valid.length?100*covered/rows.length:0,averageDb:valid.length&&rows.length?sum/rows.length:null,minDb:valid.length&&rows.length?min:null,maxDb:valid.length&&rows.length?max:null,grid:rows,limitations:['Mô hình suy hao hình học và cộng năng lượng đơn giản','Không mô phỏng pha, đáp tuyến tần số, phản xạ, RT60 hoặc DSP','Vùng tiêu âm là lớp gợi ý khảo sát, không phải mô phỏng vật liệu']};draw();return latest;
+ }
+ function draw(){const c=$('acp257-canvas'),ctx=c.getContext('2d');if(!ctx||!latest)return;const W=c.width,H=c.height,pad=42,iw=W-2*pad,ih=H-2*pad;ctx.clearRect(0,0,W,H);ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);const px=x=>pad+(x+latest.width/2)/latest.width*iw,pz=z=>pad+(z+latest.length/2)/latest.length*ih;const cellW=Math.max(2,iw*latest.step/latest.width),cellH=Math.max(2,ih*latest.step/latest.length);
+  for(const q of latest.grid){const v=q.spl;let color='#1e3a8a';if(v>=85)color='#dc2626';else if(v>=80)color='#ea580c';else if(v>=75)color='#ca8a04';else if(v>=70)color='#0d9488';ctx.fillStyle=color;ctx.globalAlpha=.82;ctx.fillRect(px(q.x)-cellW/2,pz(q.z)-cellH/2,cellW+1,cellH+1);}ctx.globalAlpha=1;ctx.strokeStyle='#94a3b8';ctx.lineWidth=2;ctx.strokeRect(pad,pad,iw,ih);
+  if($('a257-treatment').checked){ctx.save();ctx.strokeStyle='#c4b5fd';ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.strokeRect(pad+4,pad+4,iw-8,Math.max(ih*.12,20));ctx.strokeRect(pad+4,pad+ih*.78,iw-8,ih*.22-4);ctx.restore();}
+  const spks=window.speakers||[];for(const s of spks){if(!Number.isFinite(+s.x)||!Number.isFinite(+s.z))continue;const x=px(s.x),y=pz(s.z);ctx.fillStyle='#f8fafc';ctx.strokeStyle='#0f172a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#e2e8f0';ctx.font='11px sans-serif';ctx.fillText(s.name||s.modelKey||'Loa',x+8,y-7);}
+  ctx.fillStyle='#cbd5e1';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('CHIỀU DÀI NHÀ THỜ · '+latest.length+' m',W/2,18);ctx.save();ctx.translate(13,H/2);ctx.rotate(-Math.PI/2);ctx.fillText('CHIỀU RỘNG · '+latest.width+' m',0,0);ctx.restore();ctx.textAlign='left';
+  $('a257-points').textContent=latest.points;$('a257-coverage').textContent=latest.speakerCount?latest.coveragePercent.toFixed(1)+'%':'—';$('a257-speakers').textContent=latest.speakerCount;$('a257-note').textContent=latest.speakerCount?'Trung bình '+latest.averageDb.toFixed(1)+' dB · min '+latest.minDb.toFixed(1)+' · max '+latest.maxDb.toFixed(1)+' dB':'Chưa có loa hợp lệ trong mô hình. Hãy thêm loa vào cảnh 3D.';
+ }
+ function csv(){if(!latest)return;const rows=[['x_m','z_m','estimated_spl_db'],...latest.grid.map(p=>[p.x,p.z,p.spl])];const blob=new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='Church-Acoustic-Pro-Build25.7-Spatial-Map.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+ const toggle=$('acp257-toggle'),panel=$('acp257-panel');toggle.addEventListener('click',()=>{panel.hidden=false;toggle.hidden=true;toggle.setAttribute('aria-expanded','true');calculate();});$('a257-close').addEventListener('click',()=>{panel.hidden=true;toggle.hidden=false;toggle.setAttribute('aria-expanded','false');});$('a257-refresh').addEventListener('click',calculate);$('a257-grid').addEventListener('change',calculate);$('a257-threshold').addEventListener('change',calculate);$('a257-treatment').addEventListener('change',draw);$('a257-export').addEventListener('click',()=>{if(!latest)calculate();csv();});
+ window.acpSpatialMap257={calculate,getReport:()=>latest?JSON.parse(JSON.stringify(latest)):null,version:'25.7'};
+})();
+</script>
+<!-- /BUILD 25.7 -->
+
 </body>
 </html>
