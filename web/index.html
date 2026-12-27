@@ -4433,5 +4433,80 @@ window.acpMultiPointDelay253={analyze,getReport:()=>report?JSON.parse(JSON.strin
 </script>
 <!-- /BUILD 25.3 -->
 
+
+<!-- BUILD 25.4 · Room acoustic RT60 estimator -->
+<style id="acp-build254-rt60-style">
+#acp254-toggle{position:absolute;z-index:28;left:12px;bottom:48px;background:#403064;border:1px solid #c4b5fd;color:#ede9fe;border-radius:8px;padding:8px 10px;font:750 10px Inter,system-ui,sans-serif}
+#acp254-panel{position:absolute;z-index:32;left:12px;bottom:88px;width:min(470px,calc(100% - 24px));max-height:min(72vh,650px);overflow:auto;background:rgba(15,12,30,.98);border:1px solid #a78bfa80;border-radius:14px;color:#e2e8f0;box-shadow:0 18px 48px #0009;font:12px Inter,system-ui,sans-serif}
+#acp254-panel[hidden]{display:none}#acp254-panel .a254-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #43385f}#acp254-panel .a254-body{padding:10px;display:grid;gap:9px}#acp254-panel .a254-title{font-weight:850;color:#c4b5fd}
+#acp254-panel .a254-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#acp254-panel label{display:grid;gap:4px;color:#cbd5e1;font-size:10px}#acp254-panel select,#acp254-panel input{width:100%;background:#211a38;color:#e2e8f0;border:1px solid #514477;border-radius:7px;padding:7px}
+#acp254-panel button{background:#30234e;border:1px solid #a78bfa;color:#ede9fe;border-radius:8px;padding:7px 9px;font-weight:750;font-size:10px}#acp254-panel button:disabled{opacity:.4}
+#acp254-panel .a254-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#acp254-panel .a254-stat{background:#211a38;border:1px solid #514477;border-radius:8px;padding:8px}#acp254-panel small{display:block;color:#a5a0b8;font-size:10px}#acp254-panel b{display:block;margin-top:3px;color:#ede9fe;font:750 14px ui-monospace,monospace}
+#acp254-panel .a254-note{margin:0;padding:8px;border:1px solid #514477;border-radius:8px;color:#d8d2e8;line-height:1.5}#acp254-panel table{width:100%;border-collapse:collapse;font-size:10px}#acp254-panel th,#acp254-panel td{padding:6px 4px;border-bottom:1px solid #43385f;text-align:right}#acp254-panel th:first-child,#acp254-panel td:first-child{text-align:left}
+@media(max-width:700px){#acp254-panel{left:8px;bottom:84px;width:min(390px,calc(100% - 16px));max-height:48dvh}#acp254-toggle{left:8px;bottom:46px}}
+</style>
+<button id="acp254-toggle" type="button" aria-controls="acp254-panel" aria-expanded="false">◌ ROOM RT60 ESTIMATOR</button>
+<section id="acp254-panel" aria-label="Ước tính thời gian âm vang phòng" hidden>
+<div class="a254-head"><span class="a254-title">ROOM ACOUSTIC RT60 · BUILD 25.4</span><button id="a254-close" type="button">✕</button></div>
+<div class="a254-body">
+<div class="a254-grid">
+<div class="a254-stat"><small>THỂ TÍCH PHÒNG ƯỚC TÍNH</small><b id="a254-volume">—</b></div><div class="a254-stat"><small>TỔNG DIỆN TÍCH BỀ MẶT</small><b id="a254-area">—</b></div>
+</div>
+<div class="a254-controls">
+<label>CHIỀU DÀI GIAN (m)<input id="a254-length" type="number" min="5" max="150" step=".1" value="36"></label>
+<label>CHIỀU RỘNG GIAN (m)<input id="a254-width" type="number" min="5" max="100" step=".1" value="18"></label>
+<label>CHIỀU CAO TRẦN (m)<input id="a254-height" type="number" min="2.5" max="60" step=".1" value="12"></label>
+<label>SỐ NGƯỜI HIỆN DIỆN<input id="a254-people" type="number" min="0" max="5000" step="1" value="0"></label>
+<label>VẬT LIỆU SÀN<select id="a254-floor"><option value="concrete">Bê tông / đá</option><option value="wood">Gỗ</option><option value="carpet">Thảm</option></select></label>
+<label>VẬT LIỆU TRẦN<select id="a254-ceiling"><option value="plaster">Vữa / thạch cao</option><option value="concrete">Bê tông / đá</option><option value="wood">Gỗ</option><option value="panel">Tấm tiêu âm</option></select></label>
+<label>VẬT LIỆU TƯỜNG<select id="a254-wall"><option value="plaster">Vữa / thạch cao</option><option value="concrete">Bê tông / đá</option><option value="wood">Gỗ</option><option value="panel">Tấm tiêu âm</option><option value="glass">Kính</option></select></label>
+<label>TRẠNG THÁI GHẾ<select id="a254-seating"><option value="empty">Chưa tính ghế / người</option><option value="occupied">Có người (ước tính)</option></select></label>
+</div>
+<div><button id="a254-run" type="button">TÍNH RT60 THEO DẢI TẦN</button> <button id="a254-export" type="button" disabled>XUẤT CSV</button></div>
+<div id="a254-results"><p class="a254-note">Mô hình gian chữ nhật. Kích thước ban đầu lấy từ mô hình kiến trúc; có thể chỉnh sửa độc lập tại đây.</p></div>
+<p id="a254-status" class="a254-note" role="status">Chưa chạy tính toán.</p>
+<p class="a254-note">Ước tính lý thuyết theo Sabine và Eyring, giả định trường âm khuếch tán. Hệ số hấp thụ là giá trị tham khảo, phụ thuộc cấu tạo và cách lắp đặt thực tế. Mô hình chưa mô tả mái vòm, cánh gà, cung thánh, ghế, rèm, tán âm, các không gian ghép và HVAC. Mỗi người được quy đổi xấp xỉ 0,45 m² sabin khi chọn trạng thái có người. Không thay thế phép đo RT60/EDT tại công trình.</p>
+</div></section>
+<script id="acp-build254-rt60-engine">
+(function(){
+'use strict';
+const host=document.getElementById('viewport-wrapper'),panel=document.getElementById('acp254-panel'),toggle=document.getElementById('acp254-toggle');if(!host||!panel||!toggle)return;host.append(toggle,panel);
+const $=id=>document.getElementById(id),bands=[125,250,500,1000,2000,4000];
+const materials={
+concrete:{name:'Bê tông / đá',a:[.01,.02,.02,.02,.03,.04]},
+plaster:{name:'Vữa / thạch cao',a:[.02,.03,.04,.05,.04,.04]},
+wood:{name:'Gỗ',a:[.15,.11,.10,.07,.06,.07]},
+panel:{name:'Tấm tiêu âm',a:[.20,.45,.75,.90,.85,.80]},
+carpet:{name:'Thảm',a:[.02,.06,.14,.37,.60,.65]},
+glass:{name:'Kính',a:[.18,.06,.04,.03,.02,.02]}
+};
+let latest=null;
+function num(id){return Number($(id).value)}
+function analyze(){
+try{
+const L=num('a254-length'),W=num('a254-width'),H=num('a254-height'),people=num('a254-people');
+if(![L,W,H,people].every(Number.isFinite)||L<5||L>150||W<5||W>100||H<2.5||H>60||people<0||people>5000)throw Error('Kiểm tra kích thước phòng hoặc số người trong giới hạn cho phép.');
+const floor=materials[$('a254-floor').value],ceiling=materials[$('a254-ceiling').value],wall=materials[$('a254-wall').value],occupied=$('a254-seating').value==='occupied';
+const volume=L*W*H,areas={floor:L*W,ceiling:L*W,walls:2*(L+W)*H},surface=areas.floor+areas.ceiling+areas.walls,personAbs=occupied?people*.45:0;
+const rows=bands.map((hz,i)=>{
+const A0=areas.floor*floor.a[i]+areas.ceiling*ceiling.a[i]+areas.walls*wall.a[i],A=A0+personAbs,alpha=A/surface;
+const sabine=A>0?.161*volume/A:null;
+const eyring=alpha>0&&alpha<1?.161*volume/(-surface*Math.log(1-alpha)):alpha>=1?0:null;
+return{hz,absorptionCoefficient:+alpha.toFixed(4),absorptionAreaM2:+A.toFixed(2),sabineRt60:sabine===null?null:+sabine.toFixed(3),eyringRt60:eyring===null?null:+eyring.toFixed(3),baseAbsorptionM2:+A0.toFixed(2)};
+});
+latest={schema:'acp.room-rt60',version:'25.4',createdAt:new Date().toISOString(),geometry:{lengthM:L,widthM:W,heightM:H,volumeM3:+volume.toFixed(2),surfaceAreaM2:+surface.toFixed(2),areasM2:areas},materials:{floor:floor.name,ceiling:ceiling.name,walls:wall.name},occupancy:{state:occupied?'occupied':'empty',people,assumedAbsorptionPerPersonM2:occupied?.45:0,addedAbsorptionM2:+personAbs.toFixed(2)},bands:rows,method:'Sabine and Eyring diffuse-field estimates',limitations:['Rectangular nave approximation only.','Material coefficients are indicative, not measured product data.','No coupled spaces, non-diffuse field, scattering, detailed pews, curtains, roof geometry or HVAC.','Occupant absorption is a simplified 0.45 m² sabin per person.','Field measurement is required for commissioning.']};
+$('a254-volume').textContent=volume.toFixed(0)+' m³';$('a254-area').textContent=surface.toFixed(0)+' m²';
+$('a254-results').innerHTML='<table><thead><tr><th>Hz</th><th>α trung bình</th><th>A (m² sabin)</th><th>Sabine (s)</th><th>Eyring (s)</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.hz+'</td><td>'+r.absorptionCoefficient.toFixed(3)+'</td><td>'+r.absorptionAreaM2.toFixed(1)+'</td><td>'+(r.sabineRt60===null?'—':r.sabineRt60.toFixed(2))+'</td><td>'+(r.eyringRt60===null?'—':r.eyringRt60.toFixed(2))+'</td></tr>').join('')+'</tbody></table><p class="a254-note" style="margin-top:8px">Bảng thể hiện RT60 ước tính theo từng dải octave. Chênh lệch Sabine/Eyring tăng khi hệ số hấp thụ trung bình cao.</p>';
+$('a254-status').textContent='Đã tính '+bands.length+' dải tần · '+(occupied?'Có tính hấp thụ người theo giả định.':'Chưa cộng hấp thụ người.');$('a254-export').disabled=false;return latest;
+}catch(e){latest=null;$('a254-status').textContent='Không thể tính: '+e.message;$('a254-export').disabled=true;return null}
+}
+function csv(){if(!latest)return;const rows=[['frequency_hz','mean_absorption_coefficient','absorption_area_m2_sabin','sabine_rt60_s','eyring_rt60_s','room_volume_m3','room_surface_area_m2','people','occupancy_state'],...latest.bands.map(r=>[r.hz,r.absorptionCoefficient,r.absorptionAreaM2,r.sabineRt60,r.eyringRt60,latest.geometry.volumeM3,latest.geometry.surfaceAreaM2,latest.occupancy.people,latest.occupancy.state])];const blob=new Blob([rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Church-Acoustic-Pro-Build25.4-RT60.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+toggle.addEventListener('click',()=>{panel.hidden=false;toggle.hidden=true;toggle.setAttribute('aria-expanded','true')});$('a254-close').addEventListener('click',()=>{panel.hidden=true;toggle.hidden=false;toggle.setAttribute('aria-expanded','false')});$('a254-run').addEventListener('click',analyze);$('a254-export').addEventListener('click',csv);
+try{if(typeof archState!=='undefined'&&archState){$('a254-length').value=Number(archState.naveLength)||36;$('a254-width').value=Number(archState.naveWidth)||18;$('a254-height').value=Number(archState.wallHeight)||12}}catch(e){}
+window.acpRoomRt60254={analyze,getReport:()=>latest?JSON.parse(JSON.stringify(latest)):null,materials,bands,version:'25.4'};
+})();
+</script>
+<!-- /BUILD 25.4 -->
+
 </body>
 </html>
