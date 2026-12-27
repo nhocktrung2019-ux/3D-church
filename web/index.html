@@ -4350,7 +4350,7 @@ const models=active.map(spk=>{const spec=SPEAKER_DB[spk.modelKey],e=new THREE.Eu
 const halfW=+a.naveWidth/2,z0=-+a.naveLength/2,z1=+a.naveLength/2,third=(z1-z0)/3,zones=[{id:'front',label:'Trước',min:z0,max:z0+third},{id:'middle',label:'Giữa',min:z0+third,max:z0+2*third},{id:'rear',label:'Sau',min:z0+2*third,max:z1}],points=[],v=new THREE.Vector3();
 for(let z=z0+step/2;z<z1;z+=step)for(let x=-halfW+step/2;x<halfW;x+=step){let energy=0;for(const m of models){v.set(x-m.spk.x,1.2-m.spk.y,z-m.spk.z);const d=Math.max(1,v.length());v.divideScalar(d);const f=v.dot(m.f);if(f<=-.2)continue;const lx=v.dot(m.r),ly=v.dot(m.u),lz=Math.max(.05,f),ah=THREE.MathUtils.radToDeg(Math.atan2(Math.abs(lx),lz)),av=THREE.MathUtils.radToDeg(Math.atan2(Math.abs(ly),lz)),loss=Math.min(28,6*Math.pow(ah/(m.spec.hAngle/2),2)+6*Math.pow(av/(m.spec.vAngle/2),2)),spl=m.base-18*Math.log10(d)-loss;if(spl>45)energy+=Math.pow(10,spl/10)}points.push({x:+x.toFixed(2),z:+z.toFixed(2),spl:+(energy?10*Math.log10(energy):55).toFixed(2)})}
 if(!points.length)throw Error('Không có điểm lấy mẫu.');
-const zoneResults=zones.map(q=>{const p=points.filter(x=>x.z>=q.min&&(x.z<q.max||(q.id==='rear'&&x.z<=q.max))),v=p.map(x=>x.spl).sort((x,y)=>x-y),n=v.length,avg=n?v.reduce((x,y)=>x+y,0)/n:null;return{...q,sampleCount:n,averageDb:avg===null?null:+avg.toFixed(2),minDb:n?v[0]:null,maxDb:n?v?v[n-1]:null,coveragePercent:n?+(v.filter(x=>x>=threshold).length/n*100).toFixed(2):0,points:p}});
+const zoneResults=zones.map(q=>{const p=points.filter(x=>x.z>=q.min&&(x.z<q.max||(q.id==='rear'&&x.z<=q.max))),v=p.map(x=>x.spl).sort((x,y)=>x-y),n=v.length,avg=n?v.reduce((x,y)=>x+y,0)/n:null;return{...q,sampleCount:n,averageDb:avg===null?null:+avg.toFixed(2),minDb:n?v[0]:null,maxDb:n?v[n-1]:null,coveragePercent:n?+(v.filter(x=>x>=threshold).length/n*100).toFixed(2):0,points:p}});
 const vals=points.map(p=>p.spl),mean=vals.reduce((x,y)=>x+y,0)/vals.length,means=zoneResults.filter(z=>z.sampleCount).map(z=>z.averageDb);
 latest={schema:'acp.seating-zone-spl',version:'25.2',createdAt:new Date().toISOString(),listenerHeightM:1.2,thresholdDb:threshold,sampleSpacingM:step,speakerCount:models.length,totalPoints:points.length,averageDb:+mean.toFixed(2),coveragePercent:+(vals.filter(x=>x>=threshold).length/vals.length*100).toFixed(2),zoneSpreadDb:means.length>1?+(Math.max(...means)-Math.min(...means)).toFixed(2):0,zones:zoneResults,points,limitations:['Simplified directional attenuation and distance law.','Nominal sensitivity + 16 dB + user Gain assumption.','No phase, frequency response, reflections, air absorption, compression, DSP or measured calibration.']};
 $('a252-points').textContent=points.length;$('a252-coverage').textContent=latest.coveragePercent.toFixed(1)+'%';$('a252-average').textContent=mean.toFixed(1)+' dB';$('a252-spread').textContent=latest.zoneSpreadDb.toFixed(1)+' dB';
@@ -4363,6 +4363,75 @@ window.acpSeatingZones252={analyze,getLatest:()=>latest?JSON.parse(JSON.stringif
 })();
 </script>
 <!-- /BUILD 25.2 -->
+
+
+<!-- BUILD 25.3 · Multi-point arrival and delay analysis -->
+<style id="acp-build253-multipoint-style">
+#acp253-toggle{position:absolute;z-index:28;left:12px;bottom:88px;background:#173b48;border:1px solid #2dd4bf;color:#ccfbf1;border-radius:8px;padding:8px 10px;font:750 10px Inter,system-ui,sans-serif}
+#acp253-panel{position:absolute;z-index:31;left:12px;bottom:128px;width:min(420px,calc(100% - 24px));max-height:min(68vh,590px);overflow:auto;background:rgba(5,20,32,.98);border:1px solid #2dd4bf80;border-radius:14px;color:#e2e8f0;box-shadow:0 18px 48px #0009;font:12px Inter,system-ui,sans-serif}
+#acp253-panel[hidden]{display:none}#acp253-panel .a253-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #334155}#acp253-panel .a253-body{padding:10px;display:grid;gap:9px}#acp253-panel .a253-title{font-weight:850;color:#5eead4}
+#acp253-panel .a253-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#acp253-panel label{display:grid;gap:4px;color:#cbd5e1;font-size:10px}#acp253-panel select,#acp253-panel input{width:100%;background:#102b40;color:#e2e8f0;border:1px solid #31546a;border-radius:7px;padding:7px}
+#acp253-panel button{background:#123b46;border:1px solid #2dd4bf;color:#ccfbf1;border-radius:8px;padding:7px 9px;font-weight:750;font-size:10px}#acp253-panel button:disabled{opacity:.4}
+#acp253-panel .a253-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#acp253-panel .a253-stat{background:#10283b;border:1px solid #31546a;border-radius:8px;padding:8px}#acp253-panel small{display:block;color:#94a3b8;font-size:10px}#acp253-panel b{display:block;margin-top:3px;color:#ccfbf1;font:750 14px ui-monospace,monospace}
+#acp253-panel .a253-note{margin:0;padding:8px;border:1px solid #475569;border-radius:8px;color:#cbd5e1;line-height:1.5}#acp253-panel table{width:100%;border-collapse:collapse;font-size:10px}#acp253-panel th,#acp253-panel td{padding:6px 4px;border-bottom:1px solid #334155;text-align:right}#acp253-panel th:first-child,#acp253-panel td:first-child{text-align:left}
+@media(max-width:700px){#acp253-panel{left:8px;bottom:126px;width:min(360px,calc(100% - 16px));max-height:48dvh}#acp253-toggle{left:8px;bottom:86px}}
+</style>
+<button id="acp253-toggle" type="button" aria-controls="acp253-panel" aria-expanded="false">◉ MULTI-POINT DELAY</button>
+<section id="acp253-panel" aria-label="Phân tích thời gian đến nhiều điểm nghe" hidden>
+<div class="a253-head"><span class="a253-title">MULTI-POINT ARRIVAL ANALYSIS · 25.3</span><button id="a253-close" type="button">✕</button></div>
+<div class="a253-body">
+<div class="a253-controls">
+<label>PHÂN BỐ ĐIỂM NGHE<select id="a253-layout"><option value="5">5 điểm · Trung tâm + vùng</option><option value="9" selected>9 điểm · Lưới 3 × 3</option></select></label>
+<label>NHIỆT ĐỘ MÔI TRƯỜNG<select id="a253-temp"><option value="15">15 °C</option><option value="20">20 °C</option><option value="25" selected>25 °C</option><option value="30">30 °C</option><option value="35">35 °C</option></select></label>
+<label>CAO ĐỘ TAI NGHE (m)<input id="a253-height" type="number" min="0.8" max="2" step="0.05" value="1.20"></label>
+<label>TRỌNG TÂM ƯU TIÊN<select id="a253-priority"><option value="median" selected>Trung vị toàn vùng</option><option value="center">Điểm giữa gian</option></select></label>
+</div>
+<div class="a253-grid">
+<div class="a253-stat"><small>ĐIỂM NGHE PHÂN TÍCH</small><b id="a253-points">—</b></div><div class="a253-stat"><small>SỐ LOA</small><b id="a253-speakers">—</b></div>
+<div class="a253-stat"><small>ĐỘ LỆCH DELAY TRUNG VỊ</small><b id="a253-spread">—</b></div><div class="a253-stat"><small>TỐC ĐỘ ÂM THANH</small><b id="a253-speed">—</b></div>
+</div>
+<div id="a253-results"><p class="a253-note">Tính thời gian đến tại 5 hoặc 9 vị trí phân bố theo chiều rộng và chiều dài lòng nhà thờ. Mỗi điểm được đồng bộ riêng theo đường truyền dài nhất tại điểm đó.</p></div>
+<div><button id="a253-run" type="button">PHÂN TÍCH NHIỀU ĐIỂM</button> <button id="a253-export" type="button" disabled>XUẤT CSV CHI TIẾT</button></div>
+<p id="a253-status" class="a253-note" role="status">Chưa chạy phân tích.</p>
+<p class="a253-note">Delay đề xuất theo từng điểm nghe có thể khác nhau. Giá trị trung vị là phương án tham khảo cho toàn vùng, không thể đồng bộ hoàn hảo mọi ghế bằng một delay duy nhất. Chưa bao gồm crossover, pha, phản xạ phòng, độ trễ DSP/ampli/loa và đo impulse response. Không tự động ghi thông số vào CD48 hoặc X32.</p>
+</div></section>
+<script id="acp-build253-multipoint-engine">
+(function(){
+'use strict';
+const host=document.getElementById('viewport-wrapper'),panel=document.getElementById('acp253-panel'),toggle=document.getElementById('acp253-toggle');if(!host||!panel||!toggle)return;host.append(toggle,panel);
+const $=id=>document.getElementById(id);let report=null,busy=false;
+function analyze(){
+if(busy)return null;busy=true;
+try{
+if(!Array.isArray(speakers)||!speakers.length)throw Error('Chưa có loa trong mô hình.');
+const a=archState,temp=+$('a253-temp').value,height=+$('a253-height').value,n=+$('a253-layout').value,priority=$('a253-priority').value;
+if(!Number.isFinite(height)||height<.8||height>2)throw Error('Cao độ tai nghe phải từ 0,8 đến 2,0 m.');
+const list=speakers.filter(s=>SPEAKER_DB[s.modelKey]&&[s.x,s.y,s.z].every(v=>Number.isFinite(Number(v))));
+if(!list.length)throw Error('Không có loa hợp lệ.');
+const speed=331.3+.606*temp,halfW=+a.naveWidth/2,halfL=+a.naveLength/2,fx=[-.32,0,.32],fz=[-.32,0,.32],coords=[];
+if(n===5){coords.push({id:'C',label:'Giữa',x:0,z:0});for(const [id,x,z,label] of [['FL',-1,1,'Trước trái'],['FR',1,1,'Trước phải'],['RL',-1,-1,'Sau trái'],['RR',1,-1,'Sau phải']])coords.push({id,label,x:x*halfW*.32,z:z*halfL*.32})}
+else{fz.forEach((zz,iz)=>fx.forEach((xx,ix)=>coords.push({id:'P'+(iz*3+ix+1),label:['Trái','Giữa','Phải'][ix]+' · '+['Trước','Giữa','Sau'][iz],x:xx*halfW,z:zz*halfL})))}
+const points=coords.map(p=>({...p,x:+p.x.toFixed(2),z:+p.z.toFixed(2),speakers:[]})),perSpeaker=new Map(list.map(s=>[String(s.id),{id:s.id,model:SPEAKER_DB[s.modelKey].model,delays:[],arrivals:[]}]));
+for(const p of points){
+const distances=list.map(s=>({s,d:Math.hypot(+s.x-p.x,+s.y-height,+s.z-p.z)})),maxD=Math.max(...distances.map(x=>x.d));
+for(const item of distances){const arrival=item.d/speed*1000,delay=(maxD-item.d)/speed*1000,entry={speakerId:item.s.id,model:SPEAKER_DB[item.s.modelKey].model,distanceM:+item.d.toFixed(3),arrivalMs:+arrival.toFixed(3),delayMs:+delay.toFixed(3)};p.speakers.push(entry);const q=perSpeaker.get(String(item.s.id));q.delays.push(delay);q.arrivals.push(arrival)}
+p.maxPathM=+maxD.toFixed(3);p.maxArrivalMs:+(maxD/speed*1000).toFixed(3);
+}
+const sorted=a=>a.slice().sort((x,y)=>x-y),median=a=>{const v=sorted(a),m=Math.floor(v.length/2);return v.length%2?v[m]:(v[m-1]+v[m])/2};
+const speakerSummary=[...perSpeaker.values()].map(s=>({id:s.id,model:s.model,medianDelayMs:+median(s.delays).toFixed(3),minDelayMs:+Math.min(...s.delays).toFixed(3),maxDelayMs:+Math.max(...s.delays).toFixed(3),delayRangeMs:+(Math.max(...s.delays)-Math.min(...s.delays)).toFixed(3),medianArrivalMs:+median(s.arrivals).toFixed(3)}));
+const chosen=priority==='center'?points.find(p=>p.id==='C')||points[0]:null;
+report={schema:'acp.multi-point-delay',version:'25.3',createdAt:new Date().toISOString(),temperatureC:temp,soundSpeedMps:+speed.toFixed(3),listenerHeightM:height,priorityMode:priority,pointCount:points.length,speakerCount:list.length,points,speakerSummary,compromisePoint:chosen?chosen.id:null,limitations:['Geometric direct-path model only.','Per-point delays align the longest direct path at that listener point.','A single global delay compromise cannot align every seat simultaneously.','No DSP, amplifier, loudspeaker internal latency, crossover, phase or room reflections.']};
+$('a253-points').textContent=points.length;$('a253-speakers').textContent=list.length;$('a253-spread').textContent=Math.max(...speakerSummary.map(s=>s.delayRangeMs)).toFixed(2)+' ms';$('a253-speed').textContent=speed.toFixed(2)+' m/s';
+const summary='<h4 style="font-weight:800;color:#5eead4;margin:4px 0">DELAY THAM KHẢO THEO LOA · TRUNG VỊ CÁC ĐIỂM</h4><table><thead><tr><th>Loa</th><th>Delay TB</th><th>Khoảng biến thiên</th></tr></thead><tbody>'+speakerSummary.map(s=>'<tr><td>'+String(s.id).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'<br><small>'+String(s.model)+'</small></td><td>'+s.medianDelayMs.toFixed(2)+' ms</td><td>'+s.minDelayMs.toFixed(2)+'–'+s.maxDelayMs.toFixed(2)+' ms</td></tr>').join('')+'</tbody></table>';
+const detail='<h4 style="font-weight:800;color:#5eead4;margin:10px 0 4px">ĐỒNG BỘ RIÊNG TẠI TỪNG ĐIỂM</h4><table><thead><tr><th>Điểm nghe</th><th>Đường dài nhất</th><th>Delay lớn nhất</th></tr></thead><tbody>'+points.map(p=>'<tr><td>'+p.id+' · '+p.label+'</td><td>'+p.maxPathM.toFixed(2)+' m</td><td>'+Math.max(...p.speakers.map(s=>s.delayMs)).toFixed(2)+' ms</td></tr>').join('')+'</tbody></table>';
+$('a253-results').innerHTML=summary+detail;$('a253-export').disabled=false;$('a253-status').textContent='Hoàn tất '+points.length+' điểm nghe × '+list.length+' loa. Các giá trị trung vị chỉ là phương án cân bằng tham khảo.';return report;
+}catch(e){report=null;$('a253-status').textContent='Không thể phân tích: '+e.message;$('a253-export').disabled=true;return null}finally{busy=false}}
+function exportCsv(){if(!report)return;const rows=[['point_id','point_label','listener_x_m','listener_z_m','speaker_id','model','distance_m','arrival_ms','recommended_delay_ms','temperature_c','sound_speed_m_s','listener_height_m']];report.points.forEach(p=>p.speakers.forEach(s=>rows.push([p.id,p.label,p.x,p.z,s.speakerId,s.model,s.distanceM,s.arrivalMs,s.delayMs,report.temperatureC,report.soundSpeedMps,report.listenerHeightM])));rows.push([],['speaker_summary_id','model','median_delay_ms','min_delay_ms','max_delay_ms','delay_range_ms']);report.speakerSummary.forEach(s=>rows.push([s.id,s.model,s.medianDelayMs,s.minDelayMs,s.maxDelayMs,s.delayRangeMs]));const blob=new Blob([rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Church-Acoustic-Pro-Build25.3-MultiPoint-Delay.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+toggle.addEventListener('click',()=>{panel.hidden=false;toggle.hidden=true;toggle.setAttribute('aria-expanded','true')});$('a253-close').addEventListener('click',()=>{panel.hidden=true;toggle.hidden=false;toggle.setAttribute('aria-expanded','false')});$('a253-run').addEventListener('click',analyze);$('a253-export').addEventListener('click',exportCsv);$('a253-layout').addEventListener('change',()=>{if(report)analyze()});$('a253-temp').addEventListener('change',()=>{if(report)analyze()});$('a253-height').addEventListener('change',()=>{if(report)analyze()});$('a253-priority').addEventListener('change',()=>{if(report)analyze()});
+window.acpMultiPointDelay253={analyze,getReport:()=>report?JSON.parse(JSON.stringify(report)):null,version:'25.3'};
+})();
+</script>
+<!-- /BUILD 25.3 -->
 
 </body>
 </html>
