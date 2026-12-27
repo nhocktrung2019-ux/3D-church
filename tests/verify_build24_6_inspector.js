@@ -44,3 +44,10 @@ ok(open252>=0&&end252>start252,'Build 25.2 script malformed');new vm.Script(web.
 
 const marker253='id="acp-build253-multipoint-engine"',at253=web.indexOf(marker253),open253=web.lastIndexOf('<script',at253),start253=web.indexOf('>',open253)+1,end253=web.indexOf('</script>',start253);
 ok(open253>=0&&end253>start253,'Build 25.3 script malformed');new vm.Script(web.slice(start253,end253));
+
+ok(web.includes('acp-build254-rt60-engine'),'Build 25.4 RT60 engine missing');
+ok(web.includes('window.acpRoomRt60254'),'Build 25.4 public API missing');
+ok(web.includes('Sabine')&&web.includes('Eyring')&&web.includes('a254-results'),'Build 25.4 RT60 methods/results missing');
+ok(web.includes('Church-Acoustic-Pro-Build25.4-RT60.csv'),'Build 25.4 CSV export missing');
+const marker254='id="acp-build254-rt60-engine"',at254=web.indexOf(marker254),open254=web.lastIndexOf('<script',at254),start254=web.indexOf('>',open254)+1,end254=web.indexOf('</script>',start254);
+ok(open254>=0&&end254>start254,'Build 25.4 script malformed');new vm.Script(web.slice(start254,end254));
