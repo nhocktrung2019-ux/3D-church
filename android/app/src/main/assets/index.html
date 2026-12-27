@@ -4508,5 +4508,98 @@ window.acpRoomRt60254={analyze,getReport:()=>latest?JSON.parse(JSON.stringify(la
 </script>
 <!-- /BUILD 25.4 -->
 
+
+<!-- BUILD 25.5 · Acoustic Treatment Designer -->
+<style id="acp-build255-treatment-style">
+#acp255-toggle{position:absolute;z-index:28;left:12px;bottom:12px;background:#164e63;border:1px solid #67e8f9;color:#cffafe;border-radius:8px;padding:8px 10px;font:750 10px Inter,system-ui,sans-serif}
+#acp255-panel{position:absolute;z-index:33;left:12px;bottom:52px;width:min(490px,calc(100% - 24px));max-height:min(76vh,690px);overflow:auto;background:rgba(8,22,32,.98);border:1px solid #22d3ee80;border-radius:14px;color:#e2e8f0;box-shadow:0 18px 48px #0009;font:12px Inter,system-ui,sans-serif}
+#acp255-panel[hidden]{display:none}#acp255-panel .a255-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #164e63}#acp255-panel .a255-body{padding:10px;display:grid;gap:9px}#acp255-panel .a255-title{font-weight:850;color:#a5f3fc}
+#acp255-panel .a255-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#acp255-panel label{display:grid;gap:4px;color:#cbd5e1;font-size:10px}#acp255-panel select,#acp255-panel input{width:100%;background:#102c3b;color:#e2e8f0;border:1px solid #155e75;border-radius:7px;padding:7px}
+#acp255-panel button{background:#123b4b;border:1px solid #22d3ee;color:#cffafe;border-radius:8px;padding:7px 9px;font-weight:750;font-size:10px}#acp255-panel button:disabled{opacity:.4}
+#acp255-panel .a255-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#acp255-panel .a255-stat{background:#102c3b;border:1px solid #155e75;border-radius:8px;padding:8px}#acp255-panel small{display:block;color:#a5c7d1;font-size:10px}#acp255-panel b{display:block;margin-top:3px;color:#cffafe;font:750 14px ui-monospace,monospace}
+#acp255-panel .a255-note{margin:0;padding:8px;border:1px solid #155e75;border-radius:8px;color:#c8dce4;line-height:1.5}#acp255-panel table{width:100%;border-collapse:collapse;font-size:10px}#acp255-panel th,#acp255-panel td{padding:6px 4px;border-bottom:1px solid #164e63;text-align:right}#acp255-panel th:first-child,#acp255-panel td:first-child{text-align:left}#acp255-panel input[type=range]{padding:0;accent-color:#22d3ee}
+@media(max-width:700px){#acp255-panel{left:8px;bottom:48px;width:min(410px,calc(100% - 16px));max-height:54dvh}#acp255-toggle{left:8px;bottom:8px}}
+</style>
+<button id="acp255-toggle" type="button" aria-controls="acp255-panel" aria-expanded="false">▦ ACOUSTIC TREATMENT</button>
+<section id="acp255-panel" aria-label="Thiết kế xử lý tiêu âm" hidden>
+<div class="a255-head"><span class="a255-title">ACOUSTIC TREATMENT DESIGNER · BUILD 25.5</span><button id="a255-close" type="button">✕</button></div>
+<div class="a255-body">
+<div class="a255-grid"><div class="a255-stat"><small>RT60 TRUNG BÌNH TRƯỚC</small><b id="a255-before">—</b></div><div class="a255-stat"><small>RT60 TRUNG BÌNH SAU</small><b id="a255-after">—</b></div></div>
+<div class="a255-controls">
+<label>CHIỀU DÀI GIAN (m)<input id="a255-length" type="number" min="5" max="150" step=".1" value="36"></label>
+<label>CHIỀU RỘNG GIAN (m)<input id="a255-width" type="number" min="5" max="100" step=".1" value="18"></label>
+<label>CHIỀU CAO GIAN (m)<input id="a255-height" type="number" min="2.5" max="60" step=".1" value="12"></label>
+<label>SỐ NGƯỜI DỰ KIẾN<input id="a255-people" type="number" min="0" max="5000" value="0"></label>
+<label>VẬT LIỆU SÀN<select id="a255-floor"><option value="concrete">Bê tông / đá</option><option value="wood">Gỗ</option><option value="carpet">Thảm</option></select></label>
+<label>VẬT LIỆU TRẦN HIỆN TẠI<select id="a255-ceiling"><option value="plaster">Vữa / thạch cao</option><option value="concrete">Bê tông / đá</option><option value="wood">Gỗ</option></select></label>
+<label>VẬT LIỆU TƯỜNG HIỆN TẠI<select id="a255-wall"><option value="plaster">Vữa / thạch cao</option><option value="concrete">Bê tông / đá</option><option value="wood">Gỗ</option><option value="glass">Kính</option></select></label>
+<label>VẬT LIỆU TIÊU ÂM LẮP THÊM<select id="a255-treatment"><option value="panel50">Panel sợi khoáng 50 mm</option><option value="panel100">Panel sợi khoáng 100 mm</option><option value="slat">Gỗ tiêu âm khe / backing</option><option value="curtain">Rèm nặng có nếp</option></select></label>
+<label>MỤC TIÊU RT60 TẠI 500–1000 Hz (s)<input id="a255-target" type="number" min=".3" max="4" step=".1" value="1.6"></label>
+</div>
+<div class="a255-note"><b>PHÂN BỔ DIỆN TÍCH TIÊU ÂM</b><br>Chọn tỷ lệ phủ trên từng nhóm bề mặt. Mô hình thay thế hệ số hấp thụ của phần diện tích được phủ, không cộng trùng diện tích.</div>
+<div class="a255-controls">
+<label>PHỦ TRẦN · <span id="a255-ceiling-label">40%</span><input id="a255-ceiling-coverage" type="range" min="0" max="100" step="5" value="40"></label>
+<label>PHỦ HAI TƯỜNG DỌC · <span id="a255-side-label">25%</span><input id="a255-side-coverage" type="range" min="0" max="100" step="5" value="25"></label>
+<label>PHỦ TƯỜNG ĐẦU / CUỐI · <span id="a255-end-label">35%</span><input id="a255-end-coverage" type="range" min="0" max="100" step="5" value="35"></label>
+<label>TRẠNG THÁI GHẾ / NGƯỜI<select id="a255-occupancy"><option value="empty">Không cộng hấp thụ người</option><option value="occupied">Có người · ước tính</option></select></label>
+</div>
+<div><button id="a255-calc" type="button">MÔ PHỎNG TRƯỚC / SAU</button> <button id="a255-export" type="button" disabled>XUẤT CSV</button></div>
+<div id="a255-results"><p class="a255-note">Nhập kích thước, chọn cấu tạo và tỷ lệ phủ. Mặc định là mô hình gian chữ nhật, có thể chỉnh độc lập.</p></div>
+<p id="a255-status" class="a255-note" role="status">Chưa chạy mô phỏng.</p>
+<p class="a255-note">Hệ số hấp thụ vật liệu xử lý là dữ liệu tham khảo mô phỏng, không phải chứng chỉ sản phẩm. Mô hình chưa xét hình dạng mái vòm, cung thánh, các không gian ghép, tán âm, phân bố không đều, cộng hưởng tấm, hiệu ứng lắp đặt và RT60 đo thực tế. Mục tiêu RT60 chỉ là ngưỡng so sánh do người vận hành đặt, không phải tiêu chuẩn bắt buộc.</p>
+</div></section>
+<script id="acp-build255-treatment-engine">
+(function(){
+'use strict';
+const host=document.getElementById('viewport-wrapper'),panel=document.getElementById('acp255-panel'),toggle=document.getElementById('acp255-toggle');if(!host||!panel||!toggle)return;host.append(toggle,panel);
+const $=id=>document.getElementById(id),bands=[125,250,500,1000,2000,4000];
+const base={
+concrete:{name:'Bê tông / đá',a:[.01,.02,.02,.02,.03,.04]},
+plaster:{name:'Vữa / thạch cao',a:[.02,.03,.04,.05,.04,.04]},
+wood:{name:'Gỗ',a:[.15,.11,.10,.07,.06,.07]},
+glass:{name:'Kính',a:[.18,.06,.04,.03,.02,.02]},
+carpet:{name:'Thảm',a:[.02,.06,.14,.37,.60,.65]}
+};
+const treatments={
+panel50:{name:'Panel sợi khoáng 50 mm',a:[.20,.55,.85,.95,.95,.90]},
+panel100:{name:'Panel sợi khoáng 100 mm',a:[.55,.85,.95,1,.95,.90]},
+slat:{name:'Gỗ khe + lớp backing',a:[.15,.35,.65,.75,.70,.60]},
+curtain:{name:'Rèm nặng có nếp',a:[.05,.15,.35,.55,.65,.60]}
+};
+let latest=null;
+function n(id){return Number($(id).value)}
+function analyze(){
+try{
+const L=n('a255-length'),W=n('a255-width'),H=n('a255-height'),people=n('a255-people'),target=n('a255-target');
+if(![L,W,H,people,target].every(Number.isFinite)||L<5||L>150||W<5||W>100||H<2.5||H>60||people<0||people>5000||target<.3||target>4)throw Error('Kích thước, số người hoặc mục tiêu RT60 nằm ngoài giới hạn.');
+const f=base[$('a255-floor').value],c=base[$('a255-ceiling').value],w=base[$('a255-wall').value],t=treatments[$('a255-treatment').value];
+const cov={ceiling:n('a255-ceiling-coverage')/100,side:n('a255-side-coverage')/100,end:n('a255-end-coverage')/100};
+const area={floor:L*W,ceiling:L*W,side:2*L*H,end:2*W*H},surface=area.floor+area.ceiling+area.side+area.end,volume=L*W*H,occupied=$('a255-occupancy').value==='occupied',personAbs=occupied?people*.45:0;
+const rows=bands.map((hz,i)=>{
+const floorA=area.floor*f.a[i],ceilBase=area.ceiling*c.a[i],sideBase=area.side*w.a[i],endBase=area.end*w.a[i];
+const beforeA=floorA+ceilBase+sideBase+endBase+personAbs;
+const afterA=floorA+area.ceiling*(c.a[i]*(1-cov.ceiling)+t.a[i]*cov.ceiling)+area.side*(w.a[i]*(1-cov.side)+t.a[i]*cov.side)+area.end*(w.a[i]*(1-cov.end)+t.a[i]*cov.end)+personAbs;
+const calc=A=>{const alpha=A/surface;return{alpha, sabine:A>0?.161*volume/A:null,eyring:alpha>0&&alpha<1?.161*volume/(-surface*Math.log(1-alpha)):alpha>=1?0:null}};
+const b=calc(beforeA),a=calc(afterA);
+return{hz,before:{absorptionAreaM2:+beforeA.toFixed(2),alpha:+b.alpha.toFixed(4),sabine:+b.sabine.toFixed(3),eyring:+b.eyring.toFixed(3)},after:{absorptionAreaM2:+afterA.toFixed(2),alpha:+a.alpha.toFixed(4),sabine:+a.sabine.toFixed(3),eyring:+a.eyring.toFixed(3)},reductionPercent:b.sabine>0?+((1-a.sabine/b.sabine)*100).toFixed(1):0};
+});
+const avg=key=>rows.reduce((s,r)=>s+r[key].sabine,0)/rows.length;
+latest={schema:'acp.acoustic-treatment',version:'25.5',createdAt:new Date().toISOString(),geometry:{lengthM:L,widthM:W,heightM:H,volumeM3:+volume.toFixed(2),surfaceAreasM2:area,totalSurfaceM2:+surface.toFixed(2)},materials:{floor:base[$('a255-floor').value].name,ceiling:base[$('a255-ceiling').value].name,walls:base[$('a255-wall').value].name,treatment:t.name},coveragePercent:{ceiling:cov.ceiling*100,sideWalls:cov.side*100,endWalls:cov.end*100},occupancy:{state:occupied?'occupied':'empty',people,assumedAbsorptionPerPersonM2:occupied?.45:0},targetRt60Seconds:target,averageSabineBeforeSeconds:+avg('before').toFixed(3),averageSabineAfterSeconds:+avg('after').toFixed(3),bands:rows,limitations:['Rectangular nave approximation.','Indicative absorption coefficients, not certified product test data.','No detailed roof, coupled spaces, scattering, installation effects or field calibration.','Occupant absorption approximated at 0.45 m² sabin per person.']};
+$('a255-before').textContent=latest.averageSabineBeforeSeconds.toFixed(2)+' s';$('a255-after').textContent=latest.averageSabineAfterSeconds.toFixed(2)+' s';
+const mid=rows.filter(r=>r.hz===500||r.hz===1000),midRt=mid.reduce((s,r)=>s+r.after.sabine,0)/mid.length,goal=midRt<=target;
+$('a255-results').innerHTML='<table><thead><tr><th>Hz</th><th>Trước (s)</th><th>Sau (s)</th><th>Giảm</th><th>A sau</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.hz+'</td><td>'+r.before.sabine.toFixed(2)+'</td><td>'+r.after.sabine.toFixed(2)+'</td><td>'+r.reductionPercent.toFixed(1)+'%</td><td>'+r.after.absorptionAreaM2.toFixed(1)+'</td></tr>').join('')+'</tbody></table><p class="a255-note" style="margin-top:8px">Tại 500–1000 Hz: '+midRt.toFixed(2)+' s · Mục tiêu '+target.toFixed(1)+' s · '+(goal?'Đạt ngưỡng mô phỏng.':'Chưa đạt ngưỡng mô phỏng.')+'<br>Diện tích xử lý: trần '+(area.ceiling*cov.ceiling).toFixed(1)+' m² · tường dọc '+(area.side*cov.side).toFixed(1)+' m² · tường đầu/cuối '+(area.end*cov.end).toFixed(1)+' m².</p>';
+$('a255-status').textContent='Mô phỏng hoàn tất · '+t.name+' · '+(avg('before')-avg('after')>0?'RT60 trung bình giảm '+(avg('before')-avg('after')).toFixed(2)+' s.':'RT60 trung bình không giảm theo cấu hình này.');
+$('a255-export').disabled=false;return latest;
+}catch(e){latest=null;$('a255-status').textContent='Không thể mô phỏng: '+e.message;$('a255-export').disabled=true;return null}
+}
+function csv(){if(!latest)return;const rows=[['frequency_hz','before_rt60_sabine_s','after_rt60_sabine_s','before_rt60_eyring_s','after_rt60_eyring_s','before_absorption_m2_sabin','after_absorption_m2_sabin','reduction_percent'],...latest.bands.map(r=>[r.hz,r.before.sabine,r.after.sabine,r.before.eyring,r.after.eyring,r.before.absorptionAreaM2,r.after.absorptionAreaM2,r.reductionPercent])];const blob=new Blob([rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Church-Acoustic-Pro-Build25.5-Acoustic-Treatment.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+toggle.addEventListener('click',()=>{panel.hidden=false;toggle.hidden=true;toggle.setAttribute('aria-expanded','true')});$('a255-close').addEventListener('click',()=>{panel.hidden=true;toggle.hidden=false;toggle.setAttribute('aria-expanded','false')});$('a255-calc').addEventListener('click',analyze);$('a255-export').addEventListener('click',csv);
+['ceiling','side','end'].forEach(k=>{$('a255-'+k+'-coverage').addEventListener('input',()=>{$('a255-'+k+'-label').textContent=$('a255-'+k+'-coverage').value+'%'})});
+try{if(typeof archState!=='undefined'&&archState){$('a255-length').value=Number(archState.naveLength)||36;$('a255-width').value=Number(archState.naveWidth)||18;$('a255-height').value=Number(archState.wallHeight)||12}}catch(e){}
+window.acpAcousticTreatment255={analyze,getReport:()=>latest?JSON.parse(JSON.stringify(latest)):null,materials:{base,treatments},bands,version:'25.5'};
+})();
+</script>
+<!-- /BUILD 25.5 -->
+
 </body>
 </html>
