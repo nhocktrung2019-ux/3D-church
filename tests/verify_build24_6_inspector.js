@@ -77,4 +77,5 @@ ok(web.includes('a257-export')&&web.includes('a257-treatment'),'Build 25.7 contr
 ok(web.includes('Church-Acoustic-Pro-Build25.7-Spatial-Map.csv'),'Build 25.7 CSV export missing');
 const spatialOpen=web.lastIndexOf('<script',spatialAt),spatialStart=web.indexOf('>',spatialOpen)+1,spatialEnd=web.indexOf('</script>',spatialStart);
 ok(spatialOpen>=0&&spatialEnd>spatialStart,'Build 25.7 script malformed');new vm.Script(web.slice(spatialStart,spatialEnd));
+ok(web.includes("typeof archState!=='undefined'")&&web.includes("typeof speakers!=='undefined'"),'Build 25.7 must read app lexical state safely');
 console.log('Build 25.7 spatial acoustic map checks passed.');
