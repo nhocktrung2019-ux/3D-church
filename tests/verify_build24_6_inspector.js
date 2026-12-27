@@ -58,3 +58,12 @@ ok(web.includes('a255-ceiling-coverage')&&web.includes('a255-side-coverage')&&we
 ok(web.includes('Church-Acoustic-Pro-Build25.5-Acoustic-Treatment.csv'),'Build 25.5 CSV export missing');
 const marker255='id="acp-build255-treatment-engine"',at255=web.indexOf(marker255),open255=web.lastIndexOf('<script',at255),start255=web.indexOf('>',open255)+1,end255=web.indexOf('</script>',start255);
 ok(open255>=0&&end255>start255,'Build 25.5 script malformed');new vm.Script(web.slice(start255,end255));
+
+
+ok(web.includes('acp-build256-integration-engine'),'Build 25.6 integration engine missing');
+ok(web.includes('window.acpIntegratedAcoustic256'),'Build 25.6 public API missing');
+ok(web.includes('a256-sync')&&web.includes('a256-export'),'Build 25.6 integration controls missing');
+ok(web.includes('Church-Acoustic-Pro-Build25.6-Integrated-Report.csv'),'Build 25.6 CSV export missing');
+const marker256='id="acp-build256-integration-engine"',at256=web.indexOf(marker256),open256=web.lastIndexOf('<script',at256),start256=web.indexOf('>',open256)+1,end256=web.indexOf('</script>',start256);
+ok(open256>=0&&end256>start256,'Build 25.6 script malformed');new vm.Script(web.slice(start256,end256));
+console.log('Build 25.6 integrated acoustic dashboard checks passed.');
