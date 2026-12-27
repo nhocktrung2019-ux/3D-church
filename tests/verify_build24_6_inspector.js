@@ -67,3 +67,14 @@ ok(web.includes('Church-Acoustic-Pro-Build25.6-Integrated-Report.csv'),'Build 25
 const marker256='id="acp-build256-integration-engine"',at256=web.indexOf(marker256),open256=web.lastIndexOf('<script',at256),start256=web.indexOf('>',open256)+1,end256=web.indexOf('</script>',start256);
 ok(open256>=0&&end256>start256,'Build 25.6 script malformed');new vm.Script(web.slice(start256,end256));
 console.log('Build 25.6 integrated acoustic dashboard checks passed.');
+
+
+// Build 25.7 spatial acoustic map
+const spatialAt=web.indexOf('id="acp-build257-spatial-engine"');
+ok(spatialAt>=0,'Build 25.7 spatial engine missing');
+ok(web.includes('window.acpSpatialMap257'),'Build 25.7 public API missing');
+ok(web.includes('a257-export')&&web.includes('a257-treatment'),'Build 25.7 controls missing');
+ok(web.includes('Church-Acoustic-Pro-Build25.7-Spatial-Map.csv'),'Build 25.7 CSV export missing');
+const spatialOpen=web.lastIndexOf('<script',spatialAt),spatialStart=web.indexOf('>',spatialOpen)+1,spatialEnd=web.indexOf('</script>',spatialStart);
+ok(spatialOpen>=0&&spatialEnd>spatialStart,'Build 25.7 script malformed');new vm.Script(web.slice(spatialStart,spatialEnd));
+console.log('Build 25.7 spatial acoustic map checks passed.');
