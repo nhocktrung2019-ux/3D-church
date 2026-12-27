@@ -4673,14 +4673,14 @@ window.acpIntegratedAcoustic256={sync,getReport:()=>snapshot?JSON.parse(JSON.str
  'use strict';
  const $=id=>document.getElementById(id);let latest=null;
  function calculate(){
-  const width=Number(window.archState?.naveWidth)||18,length=Number(window.archState?.naveLength)||36;
-  const list=Array.isArray(window.speakers)?window.speakers:[];
-  const valid=list.filter(s=>Number.isFinite(+s.x)&&Number.isFinite(+s.z)&&window.SPEAKER_DB?.[s.modelKey]);
+  const arch=typeof archState!=='undefined'?archState:{};const width=Number(arch.naveWidth)||18,length=Number(arch.naveLength)||36;
+  const list=typeof speakers!=='undefined'&&Array.isArray(speakers)?speakers:[];
+  const valid=list.filter(s=>Number.isFinite(+s.x)&&Number.isFinite(+s.z)&&(typeof SPEAKER_DB!=='undefined'&&SPEAKER_DB[s.modelKey]));
   const step=Number($('a257-grid').value)||1.5,threshold=Number($('a257-threshold').value)||75,rows=[];
   let sum=0,min=Infinity,max=-Infinity,covered=0;
   for(let z=-length/2+step/2;z<length/2;z+=step){for(let x=-width/2+step/2;x<width/2;x+=step){
    let energy=0;
-   for(const s of valid){const dx=x-s.x,dz=z-s.z,dist=Math.max(1,Math.hypot(dx,1.2-s.y,dz));const az=Math.atan2(dx,dz)*180/Math.PI-(+s.pan||0);const spec=window.SPEAKER_DB[s.modelKey];const half=Math.max(1,(+spec.hAngle||120)/2);const off=Math.abs(((az+540)%360)-180);const direct=off<=half?0:-Math.min(18,((off-half)/Math.max(1,half))*18);const spl=(+spec.sensitivity||90)+(+s.gain||0)-20*Math.log10(dist)+direct;energy+=Math.pow(10,spl/10);}
+   for(const s of valid){const dx=x-s.x,dz=z-s.z,dist=Math.max(1,Math.hypot(dx,1.2-s.y,dz));const az=Math.atan2(dx,dz)*180/Math.PI-(+s.pan||0);const spec=SPEAKER_DB[s.modelKey];const half=Math.max(1,(+spec.hAngle||120)/2);const off=Math.abs(((az+540)%360)-180);const direct=off<=half?0:-Math.min(18,((off-half)/Math.max(1,half))*18);const spl=(+spec.sensitivity||90)+(+s.gain||0)-20*Math.log10(dist)+direct;energy+=Math.pow(10,spl/10);}
    const db=valid.length?10*Math.log10(Math.max(1e-12,energy)):-100;rows.push({x:+x.toFixed(2),z:+z.toFixed(2),spl:+db.toFixed(2)});if(valid.length){sum+=db;min=Math.min(min,db);max=Math.max(max,db);if(db>=threshold)covered++;}
   }}
   latest={version:'25.7',width,length,step,threshold,speakerCount:valid.length,points:rows.length,coveragePercent:rows.length&&valid.length?100*covered/rows.length:0,averageDb:valid.length&&rows.length?sum/rows.length:null,minDb:valid.length&&rows.length?min:null,maxDb:valid.length&&rows.length?max:null,grid:rows,limitations:['Mô hình suy hao hình học và cộng năng lượng đơn giản','Không mô phỏng pha, đáp tuyến tần số, phản xạ, RT60 hoặc DSP','Vùng tiêu âm là lớp gợi ý khảo sát, không phải mô phỏng vật liệu']};draw();return latest;
@@ -4688,7 +4688,7 @@ window.acpIntegratedAcoustic256={sync,getReport:()=>snapshot?JSON.parse(JSON.str
  function draw(){const c=$('acp257-canvas'),ctx=c.getContext('2d');if(!ctx||!latest)return;const W=c.width,H=c.height,pad=42,iw=W-2*pad,ih=H-2*pad;ctx.clearRect(0,0,W,H);ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);const px=x=>pad+(x+latest.width/2)/latest.width*iw,pz=z=>pad+(z+latest.length/2)/latest.length*ih;const cellW=Math.max(2,iw*latest.step/latest.width),cellH=Math.max(2,ih*latest.step/latest.length);
   for(const q of latest.grid){const v=q.spl;let color='#1e3a8a';if(v>=85)color='#dc2626';else if(v>=80)color='#ea580c';else if(v>=75)color='#ca8a04';else if(v>=70)color='#0d9488';ctx.fillStyle=color;ctx.globalAlpha=.82;ctx.fillRect(px(q.x)-cellW/2,pz(q.z)-cellH/2,cellW+1,cellH+1);}ctx.globalAlpha=1;ctx.strokeStyle='#94a3b8';ctx.lineWidth=2;ctx.strokeRect(pad,pad,iw,ih);
   if($('a257-treatment').checked){ctx.save();ctx.strokeStyle='#c4b5fd';ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.strokeRect(pad+4,pad+4,iw-8,Math.max(ih*.12,20));ctx.strokeRect(pad+4,pad+ih*.78,iw-8,ih*.22-4);ctx.restore();}
-  const spks=window.speakers||[];for(const s of spks){if(!Number.isFinite(+s.x)||!Number.isFinite(+s.z))continue;const x=px(s.x),y=pz(s.z);ctx.fillStyle='#f8fafc';ctx.strokeStyle='#0f172a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#e2e8f0';ctx.font='11px sans-serif';ctx.fillText(s.name||s.modelKey||'Loa',x+8,y-7);}
+  const spks=typeof speakers!=='undefined'?speakers:[];for(const s of spks){if(!Number.isFinite(+s.x)||!Number.isFinite(+s.z))continue;const x=px(s.x),y=pz(s.z);ctx.fillStyle='#f8fafc';ctx.strokeStyle='#0f172a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#e2e8f0';ctx.font='11px sans-serif';ctx.fillText(s.name||s.modelKey||'Loa',x+8,y-7);}
   ctx.fillStyle='#cbd5e1';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('CHIỀU DÀI NHÀ THỜ · '+latest.length+' m',W/2,18);ctx.save();ctx.translate(13,H/2);ctx.rotate(-Math.PI/2);ctx.fillText('CHIỀU RỘNG · '+latest.width+' m',0,0);ctx.restore();ctx.textAlign='left';
   $('a257-points').textContent=latest.points;$('a257-coverage').textContent=latest.speakerCount?latest.coveragePercent.toFixed(1)+'%':'—';$('a257-speakers').textContent=latest.speakerCount;$('a257-note').textContent=latest.speakerCount?'Trung bình '+latest.averageDb.toFixed(1)+' dB · min '+latest.minDb.toFixed(1)+' · max '+latest.maxDb.toFixed(1)+' dB':'Chưa có loa hợp lệ trong mô hình. Hãy thêm loa vào cảnh 3D.';
  }
