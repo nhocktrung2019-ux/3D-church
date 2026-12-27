@@ -4601,5 +4601,52 @@ window.acpAcousticTreatment255={analyze,getReport:()=>latest?JSON.parse(JSON.str
 </script>
 <!-- /BUILD 25.5 -->
 
+
+<!-- BUILD 25.6 · Integrated acoustic system dashboard -->
+<style id="acp-build256-integration-style">
+#acp256-toggle{position:absolute;z-index:29;left:12px;bottom:84px;background:#174b37;border:1px solid #86efac;color:#dcfce7;border-radius:8px;padding:8px 10px;font:750 10px Inter,system-ui,sans-serif}
+#acp256-panel{position:absolute;z-index:36;left:12px;bottom:124px;width:min(500px,calc(100% - 24px));max-height:min(76vh,700px);overflow:auto;background:rgba(7,25,22,.98);border:1px solid #4ade8080;border-radius:14px;color:#e2e8f0;box-shadow:0 18px 48px #0009;font:12px Inter,system-ui,sans-serif}
+#acp256-panel[hidden]{display:none}#acp256-panel .a256-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #166534}#acp256-panel .a256-body{padding:10px;display:grid;gap:9px}#acp256-panel .a256-title{font-weight:850;color:#bbf7d0}#acp256-panel button{background:#123d2d;border:1px solid #4ade80;color:#dcfce7;border-radius:8px;padding:7px 9px;font-weight:750;font-size:10px}#acp256-panel .a256-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#acp256-panel .a256-metric{background:#102c22;border:1px solid #245c40;border-radius:9px;padding:9px}#acp256-panel .a256-value{font-size:19px;font-weight:850;color:#86efac}#acp256-panel .a256-label{font-size:10px;color:#a7f3d0}#acp256-panel .a256-note{font-size:10px;color:#cbd5e1;line-height:1.45}#acp256-panel table{width:100%;border-collapse:collapse;font-size:10px}#acp256-panel th,#acp256-panel td{padding:6px;border-bottom:1px solid #245c40;text-align:left}#acp256-panel .a256-good{color:#86efac}#acp256-panel .a256-warn{color:#fcd34d}
+</style>
+<button id="acp256-toggle" type="button" aria-expanded="false">ACOUSTIC SYSTEM 25.6</button>
+<section id="acp256-panel" hidden aria-label="Integrated acoustic system dashboard">
+ <div class="a256-head"><div><div class="a256-title">ACOUSTIC SYSTEM INTEGRATION · BUILD 25.6</div><div class="a256-note">Tổng hợp các mô-đun phân tích đã chạy, không tự ghi cấu hình vào DSP.</div></div><button id="a256-close" type="button">Đóng</button></div>
+ <div class="a256-body">
+  <div class="a256-grid">
+   <div class="a256-metric"><div class="a256-label">RT60 500–1000 Hz</div><div class="a256-value" id="a256-rt60">—</div><div class="a256-note" id="a256-rt60-state">Chưa có báo cáo</div></div>
+   <div class="a256-metric"><div class="a256-label">Giảm RT60 sau xử lý</div><div class="a256-value" id="a256-treatment">—</div><div class="a256-note" id="a256-treatment-state">Chưa có báo cáo</div></div>
+   <div class="a256-metric"><div class="a256-label">Phân tích delay đa điểm</div><div class="a256-value" id="a256-delay">—</div><div class="a256-note" id="a256-delay-state">Chưa có báo cáo</div></div>
+   <div class="a256-metric"><div class="a256-label">Mức sẵn sàng dữ liệu</div><div class="a256-value" id="a256-ready">0/3</div><div class="a256-note">RT60 · Treatment · Delay</div></div>
+  </div>
+  <div id="a256-results" class="a256-note">Chạy các mô-đun RT60, Acoustic Treatment và Multi-Point Delay trước, sau đó chọn Đồng bộ báo cáo.</div>
+  <div style="display:flex;gap:7px;flex-wrap:wrap"><button id="a256-sync" type="button">ĐỒNG BỘ BÁO CÁO</button><button id="a256-export" type="button" disabled>XUẤT BÁO CÁO CSV</button></div>
+  <div class="a256-note">Giới hạn: bảng điều khiển chỉ tổng hợp kết quả từ các mô-đun 25.3–25.5. RT60 và xử lý tiêu âm là ước tính lý thuyết; delay là đường truyền trực tiếp theo hình học. Không mô phỏng giao thoa pha, phản xạ đầy đủ, đáp tuyến thực tế hoặc hiệu chuẩn micro. Cần đo hiện trường trước khi cấu hình hệ thống.</div>
+ </div>
+</section>
+<script id="acp-build256-integration-engine">
+(()=>{'use strict';
+const $=id=>document.getElementById(id),toggle=$('acp256-toggle'),panel=$('acp256-panel');if(!toggle||!panel)return;
+let snapshot=null;
+function read(api){try{return api&&typeof api.getReport==='function'?api.getReport():null}catch(e){return null}}
+function sync(){
+ const rt=read(window.acpRoomRt60254),tr=read(window.acpAcousticTreatment255),dl=read(window.acpMultiPointDelay253),ready=[rt,tr,dl].filter(Boolean).length;
+ const mid=rt&&Array.isArray(rt.bands)?rt.bands.filter(x=>x.hz===500||x.hz===1000):[];
+ const rtMean=mid.length?mid.reduce((s,x)=>s+(Number(x.sabineSeconds??x.sabine??x.rt60SabineSeconds)||0),0)/mid.length:null;
+ const trBefore=tr&&Number(tr.averageSabineBeforeSeconds),trAfter=tr&&Number(tr.averageSabineAfterSeconds);
+ const reduction=tr&&Number.isFinite(trBefore)&&trBefore>0&&Number.isFinite(trAfter)?(trBefore-trAfter)/trBefore*100:null;
+ const delayRows=dl&&(dl.speakers||dl.perSpeaker||dl.results),delayCount=Array.isArray(delayRows)?delayRows.length:(dl&&Array.isArray(dl.points)?dl.points.length:0);
+ $('a256-rt60').textContent=rtMean===null?'—':rtMean.toFixed(2)+' s';$('a256-rt60-state').textContent=rt?(mid.length?'Ước tính Sabine trung bình 500–1000 Hz':'Đã có báo cáo RT60, không tìm thấy dải 500/1000 Hz'):'Chưa chạy RT60';
+ $('a256-treatment').textContent=reduction===null?'—':(reduction>=0?reduction.toFixed(1)+'%':'-'+Math.abs(reduction).toFixed(1)+'%');$('a256-treatment-state').textContent=tr?'Trước '+trBefore.toFixed(2)+' s · Sau '+trAfter.toFixed(2)+' s':'Chưa chạy xử lý tiêu âm';
+ $('a256-delay').textContent=dl?'Đã tính':'—';$('a256-delay-state').textContent=dl?(delayCount?delayCount+' mục dữ liệu':'Có báo cáo đa điểm'):'Chưa chạy delay đa điểm';$('a256-ready').textContent=ready+'/3';
+ $('a256-results').innerHTML='<table><thead><tr><th>Mô-đun</th><th>Trạng thái</th><th>Diễn giải</th></tr></thead><tbody><tr><td>RT60</td><td class="'+(rt?'a256-good':'a256-warn')+'">'+(rt?'Có dữ liệu':'Thiếu')+'</td><td>'+ (rt?'Báo cáo dải tần đã lưu trong phiên':'Mở Build 25.4 và chạy tính toán')+'</td></tr><tr><td>Treatment</td><td class="'+(tr?'a256-good':'a256-warn')+'">'+(tr?'Có dữ liệu':'Thiếu')+'</td><td>'+(tr?'So sánh trước/sau theo cấu hình vật liệu':'Mở Build 25.5 và chạy mô phỏng')+'</td></tr><tr><td>Delay</td><td class="'+(dl?'a256-good':'a256-warn')+'">'+(dl?'Có dữ liệu':'Thiếu')+'</td><td>'+(dl?'Kết quả đa điểm tham chiếu':'Mở Build 25.3 và chạy phân tích')+'</td></tr></tbody></table>';
+ snapshot={version:'25.6',generatedAt:new Date().toISOString(),readiness:{available:ready,total:3},rt60:rt,treatment:tr,multiPointDelay:dl,limitations:['Aggregates existing module reports only.','No phase-coherent or full room-acoustic simulation.','No automatic DSP/CD48/X32 writes.','Field measurement and system verification required.']};$('a256-export').disabled=!ready;return JSON.parse(JSON.stringify(snapshot));
+}
+function csv(){if(!snapshot)return;const rows=[['module','status','summary'],['RT60',snapshot.rt60?'available':'missing',snapshot.rt60?JSON.stringify(snapshot.rt60):''],['Acoustic treatment',snapshot.treatment?'available':'missing',snapshot.treatment?JSON.stringify(snapshot.treatment):''],['Multi-point delay',snapshot.multiPointDelay?'available':'missing',snapshot.multiPointDelay?JSON.stringify(snapshot.multiPointDelay):'']];const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const blob=new Blob([rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Church-Acoustic-Pro-Build25.6-Integrated-Report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+toggle.addEventListener('click',()=>{panel.hidden=false;toggle.hidden=true;toggle.setAttribute('aria-expanded','true');sync()});$('a256-close').addEventListener('click',()=>{panel.hidden=true;toggle.hidden=false;toggle.setAttribute('aria-expanded','false')});$('a256-sync').addEventListener('click',sync);$('a256-export').addEventListener('click',csv);
+window.acpIntegratedAcoustic256={sync,getReport:()=>snapshot?JSON.parse(JSON.stringify(snapshot)):null,version:'25.6'};
+})();
+</script>
+<!-- /BUILD 25.6 -->
+
 </body>
 </html>
